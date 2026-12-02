@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/25"
+      xmlns:fx="http://javafx.com/fxml/1"
+      alignment="CENTER"
+      spacing="15"
+      style="-fx-background-color: #f1f5f9;">
+
+    <Label text="ERP"
+           style="-fx-font-size: 48px;
+                  -fx-font-weight: bold;
+                  -fx-text-fill: #172554;"/>
+
+    <Label text="Enterprise Resource Planning"
+           style="-fx-font-size: 22px;"/>
+
+    <Label text="Application de gestion commerciale"
+           style="-fx-font-size: 16px;
+                  -fx-text-fill: #64748b;"/>
+
+    <Label text="JavaFX is running successfully!"
+           style="-fx-font-size: 14px;
+                  -fx-text-fill: #16a34a;"/>
+
+</VBox>
