@@ -16,3 +16,6 @@ db.properties
 
 .DS_Store
 Thumbs.db
+old/
+lib/
+db.properties
