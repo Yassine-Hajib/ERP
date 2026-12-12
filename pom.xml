@@ -26,6 +26,12 @@
             <version>${javafx.version}</version>
         </dependency>
 
+            <dependency>
+                <groupId>org.controlsfx</groupId>
+                <artifactId>controlsfx</artifactId>
+                <version>11.2.2</version>
+            </dependency>
+
         <!-- JavaFX FXML -->
         <dependency>
             <groupId>org.openjfx</groupId>
