@@ -6,18 +6,14 @@
 package controller;
 
 import database.DbConnection;
-import helper.AlertHelper;
 import java.io.IOException;
 import java.net.URL;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
-import java.util.List;
+import java.sql.PreparedStatement;
+import javafx.scene.control.ButtonType;
 import java.util.ResourceBundle;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import java.util.stream.Collectors;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -32,7 +28,6 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.BorderPane;
-import javafx.stage.Window;
 import model.SalesModel;
 
 /**
@@ -52,7 +47,7 @@ public class ListSalesController implements Initializable {
 
     @FXML
     private Pagination pagination;
-    
+
     private final TableView<SalesModel> tableView = createTable();
     private static final int rowsPerPage = 100;
 
@@ -63,8 +58,9 @@ public class ListSalesController implements Initializable {
     public void initialize(URL url, ResourceBundle rb) {
         DbConnection dbc = DbConnection.getDatabaseConnection();
         con = dbc.getConnection();
+        refreshPageCount();
         pagination.setPageFactory(this::createPage);
-        
+
     }
 
     private Node createPage(int pageIndex) {
@@ -72,71 +68,75 @@ public class ListSalesController implements Initializable {
         return tableView;
     }
 
-    private void createData(int pageIndex) {
-        try {
-            Statement stmt = con.createStatement();
-            String query = "SELECT * FROM ( SELECT a.*, rownum r__ FROM ( SELECT * FROM sales ORDER BY order_id desc ) a WHERE rownum < (("+ (pageIndex + 1 )+" * "+ rowsPerPage+") + 1 )) WHERE r__ >= ((("+ (pageIndex + 1 )+"-1) * "+ rowsPerPage+") + 1)";
-            ResultSet rs = stmt.executeQuery(query);
-
-            tableView.getItems().clear();
-            try {
-                while (rs.next()) {
-                    tableView.getItems().addAll(new SalesModel(rs.getLong("order_id"), String.valueOf(rs.getDate("invoice_date")),
-                            rs.getString("party_name"), rs.getString("currency"), rs.getFloat("taux"), rs.getFloat("total_quantity"), rs.getFloat("total_amount"),
-                            rs.getFloat("other_amount"), rs.getFloat("total_payble_amount"), rs.getFloat("total_paid_amount"), rs.getFloat("total_due_amount")));
-                }
-            } catch (SQLException ex) {
-                System.out.println(ex);
+    private void refreshPageCount() {
+        if (con == null) return;
+        try (PreparedStatement ps = con.prepareStatement("SELECT COUNT(*) FROM sales"); ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                int pages = (int) Math.max(1, (rs.getLong(1) + rowsPerPage - 1) / rowsPerPage);
+                pagination.setPageCount(pages);
+                if (pagination.getCurrentPageIndex() >= pages) pagination.setCurrentPageIndex(pages - 1);
             }
-
-        } catch (SQLException ex) {
-            Logger.getLogger(ListSalesController.class.getName()).log(Level.SEVERE, null, ex);
-        }
+        } catch (SQLException ex) { reportError("Nombre de ventes", ex); }
     }
 
-    private TableView<SalesModel> createTable() { 
-        
+    private void createData(int pageIndex) {
+        tableView.getItems().clear();
+        if (con == null) return;
+        String sql = "SELECT * FROM sales ORDER BY order_id DESC OFFSET ? ROWS FETCH NEXT ? ROWS ONLY";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setLong(1, (long) pageIndex * rowsPerPage);
+            ps.setInt(2, rowsPerPage);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) tableView.getItems().add(new SalesModel(rs.getLong("order_id"), String.valueOf(rs.getDate("invoice_date")),
+                        rs.getString("party_name"), rs.getString("currency"), rs.getFloat("taux"), rs.getFloat("total_quantity"), rs.getFloat("total_amount"),
+                        rs.getFloat("other_amount"), rs.getFloat("total_payble_amount"), rs.getFloat("total_paid_amount"), rs.getFloat("total_due_amount")));
+            }
+        } catch (SQLException ex) { reportError("Chargement des ventes", ex); }
+    }
+
+    private TableView<SalesModel> createTable() {
+
         TableView<SalesModel> tableView = new TableView<>();
-        
+
         String rightPositionCSS = "-fx-alignment: CENTER-RIGHT;";
         String centerPostionCSS = "-fx-alignment: CENTER;";
 
         TableColumn<SalesModel, Long> columnInvoiceId = new TableColumn<>("Order Id");
         columnInvoiceId.setCellValueFactory(new PropertyValueFactory<>("orderId"));
 
-        TableColumn<SalesModel, Long> columnInvoiceDate = new TableColumn<>("Invoice Date");
+        TableColumn<SalesModel, String> columnInvoiceDate = new TableColumn<>("Invoice Date");
         columnInvoiceDate.setCellValueFactory(new PropertyValueFactory<>("invoiceDate"));
 
-        TableColumn<SalesModel, Long> columnPartyName = new TableColumn<>("Party");
+        TableColumn<SalesModel, String> columnPartyName = new TableColumn<>("Party");
         columnPartyName.setCellValueFactory(new PropertyValueFactory<>("partyName"));
-        
-        TableColumn<SalesModel, Long> columnCurrency = new TableColumn<>("Currency");
+
+        TableColumn<SalesModel, String> columnCurrency = new TableColumn<>("Currency");
         columnCurrency.setCellValueFactory(new PropertyValueFactory<>("currency"));
-        
-        TableColumn<SalesModel, Long> columnTaux = new TableColumn<>("Taux");
+
+        TableColumn<SalesModel, Float> columnTaux = new TableColumn<>("Taux");
         columnTaux.setCellValueFactory(new PropertyValueFactory<>("taux"));
 
-        TableColumn<SalesModel, Long> columnTotalQuantity = new TableColumn<>("Quantity");
+        TableColumn<SalesModel, Float> columnTotalQuantity = new TableColumn<>("Quantity");
         columnTotalQuantity.setCellValueFactory(new PropertyValueFactory<>("totalQuantity"));
         columnTotalQuantity.setStyle(rightPositionCSS);
 
-        TableColumn<SalesModel, Long> columnTotalAmount = new TableColumn<>("Total Amount");
+        TableColumn<SalesModel, Float> columnTotalAmount = new TableColumn<>("Total Amount");
         columnTotalAmount.setCellValueFactory(new PropertyValueFactory<>("totalAmount"));
         columnTotalAmount.setStyle(rightPositionCSS);
 
-        TableColumn<SalesModel, Long> columnOtherAmount = new TableColumn<>("Other Amount");
+        TableColumn<SalesModel, Float> columnOtherAmount = new TableColumn<>("Other Amount");
         columnOtherAmount.setCellValueFactory(new PropertyValueFactory<>("otherAmount"));
         columnOtherAmount.setStyle(rightPositionCSS);
 
-        TableColumn<SalesModel, Long> columnTotalPaybleAmount = new TableColumn<>("Payble Amount");
+        TableColumn<SalesModel, Float> columnTotalPaybleAmount = new TableColumn<>("Payble Amount");
         columnTotalPaybleAmount.setCellValueFactory(new PropertyValueFactory<>("totalPaybleAmount"));
         columnTotalPaybleAmount.setStyle(rightPositionCSS);
 
-        TableColumn<SalesModel, Long> columnTotalPaidAmount = new TableColumn<>("Paid Amount");
+        TableColumn<SalesModel, Float> columnTotalPaidAmount = new TableColumn<>("Paid Amount");
         columnTotalPaidAmount.setCellValueFactory(new PropertyValueFactory<>("totalPaidAmount"));
         columnTotalPaidAmount.setStyle(rightPositionCSS);
 
-        TableColumn<SalesModel, Long> columnTotalDueAmount = new TableColumn<>("Due Amount");
+        TableColumn<SalesModel, Float> columnTotalDueAmount = new TableColumn<>("Due Amount");
         columnTotalDueAmount.setCellValueFactory(new PropertyValueFactory<>("totalDueAmount"));
         columnTotalDueAmount.setStyle(rightPositionCSS);
 
@@ -148,42 +148,101 @@ public class ListSalesController implements Initializable {
 
     @FXML
     public void viewInvoice(ActionEvent event) {
-        List<SalesModel> collect = (List<SalesModel>) tableView.getSelectionModel().getSelectedItems().stream().collect(Collectors.toList());
-        long orderId = collect.get(0).getOrderId();
-        EditSalesController.orderId = orderId;
-        Scene scene = (Scene) ((Node) event.getSource()).getScene();
-        Parent parent;
-        try {
-            parent = FXMLLoader.load(getClass().getResource("/view/EditSalesView.fxml"));
-            BorderPane borderPane = (BorderPane) scene.lookup("#borderPane");
-            borderPane.setCenter(parent);
-        } catch (IOException ex) {
-            Logger.getLogger(ListSalesController.class.getName()).log(Level.SEVERE, null, ex);
+        SalesModel selected = tableView.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            new Alert(Alert.AlertType.WARNING, "Sélectionnez une vente.").showAndWait(); return;
         }
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/view/EditSalesView.fxml"));
+            Parent parent = loader.load();
+            EditSalesController controller = loader.getController();
+            controller.viewInvoice(selected.getOrderId());
+            Scene scene = ((Node) event.getSource()).getScene();
+            BorderPane panel = (BorderPane) scene.lookup("#borderPane");
+            if (panel == null) throw new IOException("Dashboard introuvable.");
+            panel.setCenter(parent);
+        } catch (IOException | SQLException | RuntimeException ex) { reportError("Ouverture de la vente", ex); }
     }
 
     @FXML
     private void deleteInvoice(ActionEvent event) {
-        Window owner = deleteButton.getScene().getWindow();
-        AlertHelper.showAlert(Alert.AlertType.CONFIRMATION, owner, "Confirmation",
-                "Do you want to delete it?");
-        if (AlertHelper.result) {
-            List<SalesModel> collect = (List<SalesModel>) tableView.getSelectionModel().getSelectedItems().stream().collect(Collectors.toList());
-            long orderId = collect.get(0).getOrderId();
+        SalesModel selected = tableView.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            new Alert(Alert.AlertType.WARNING, "Sélectionnez une vente.").showAndWait(); return;
+        }
+        long id = selected.getOrderId();
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Supprimer définitivement la vente " + id + " et toutes ses lignes ? Test sur base locale uniquement.",
+                ButtonType.OK, ButtonType.CANCEL);
+        confirm.initOwner(deleteButton.getScene().getWindow());
+        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+        try {
+            inTransaction(() -> {
+                // Lock the header before deleting its children, just as edit locks it via UPDATE.
+                try (PreparedStatement ps = con.prepareStatement("SELECT order_id FROM sales WHERE order_id=? FOR UPDATE")) {
+                    ps.setLong(1, id);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next() || rs.next()) throw new SQLException("Vente absente ou identifiant non unique.");
+                    }
+                }
+                try (PreparedStatement ps = con.prepareStatement("DELETE FROM sale_details WHERE order_id=?")) {
+                    ps.setLong(1, id); ps.executeUpdate();
+                }
+                try (PreparedStatement ps = con.prepareStatement("DELETE FROM sales WHERE order_id=?")) {
+                    ps.setLong(1, id);
+                    if (ps.executeUpdate() != 1) throw new SQLException("Suppression incomplète.");
+                }
+                // Aucun retour n'est supprimé automatiquement : lien métier non défini.
+            });
+        } catch (SQLException | RuntimeException ex) {
+            reportError("Suppression non confirmée : vérifiez Oracle avant de réessayer", ex); return;
+        }
+        refreshPageCount();
+        createData(pagination.getCurrentPageIndex());
+        new Alert(Alert.AlertType.INFORMATION, "Vente " + id + " et ses lignes supprimées.").showAndWait();
+    }
 
-            // DELETED BY ALI>> Car elle n'est pas nécessaire pour supprimer une vente
-            // EditPurchaseController.orderId = orderId;
+    @FunctionalInterface
+    private interface SqlWork { void run() throws SQLException; }
 
-            Statement stmt;
-            try {
-                stmt = con.createStatement();
-                stmt.executeQuery("delete from sales where order_id = " + orderId);
-                tableView.getItems().remove(collect.get(0));
-                AlertHelper.showAlert(Alert.AlertType.INFORMATION, owner, "Information",
-                        "A record has been deleted successfully.");
-            } catch (SQLException ex) {
-                Logger.getLogger(ListSalesController.class.getName()).log(Level.SEVERE, null, ex);
+    private void inTransaction(SqlWork work) throws SQLException {
+        if (con == null || con.isClosed() || !con.getAutoCommit())
+            throw new SQLException("Connexion indisponible ou transaction déjà active.");
+        con.setAutoCommit(false);
+        boolean committed = false;
+        try {
+            work.run();
+            con.commit();
+            committed = true;
+        } catch (SQLException | RuntimeException ex) {
+            try { con.rollback(); }
+            catch (SQLException rollbackError) {
+                ex.addSuppressed(rollbackError);
+                try { con.close(); } catch (SQLException closeError) { ex.addSuppressed(closeError); }
+                throw ex;
+            }
+            try { con.setAutoCommit(true); }
+            catch (SQLException restoreError) {
+                ex.addSuppressed(restoreError);
+                try { con.close(); } catch (SQLException closeError) { ex.addSuppressed(closeError); }
+            }
+            throw ex;
+        }
+        if (committed) {
+            try { con.setAutoCommit(true); }
+            catch (SQLException ex) {
+                // The commit succeeded; do not tell the user to repeat the write.
+                try { con.close(); } catch (SQLException closeError) { ex.addSuppressed(closeError); }
+                ex.printStackTrace();
+                new Alert(Alert.AlertType.WARNING, "Transaction enregistrée. Redémarrez ERP : connexion à réinitialiser.").showAndWait();
             }
         }
+    }
+
+    private void reportError(String title, Exception ex) {
+        ex.printStackTrace();
+        Alert alert = new Alert(Alert.AlertType.ERROR, String.valueOf(ex.getMessage()));
+        alert.setHeaderText(title);
+        alert.showAndWait();
     }
 }

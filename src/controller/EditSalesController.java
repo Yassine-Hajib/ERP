@@ -6,24 +6,23 @@
 package controller;
 
 import database.DbConnection;
-import helper.AlertHelper;
-import impl.org.controlsfx.autocompletion.AutoCompletionTextFieldBinding;
-import impl.org.controlsfx.autocompletion.SuggestionProvider;
 import java.io.IOException;
 import java.net.URL;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.LocalDate;
-import java.util.HashSet;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Locale;
+import java.util.concurrent.CopyOnWriteArraySet;
+import org.controlsfx.control.textfield.TextFields;
 import java.util.List;
 import java.util.ResourceBundle;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -41,7 +40,6 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.BorderPane;
-import javafx.stage.Window;
 import model.Item;
 import org.controlsfx.control.textfield.AutoCompletionBinding;
 
@@ -60,10 +58,10 @@ public class EditSalesController implements Initializable {
 
     @FXML
     private ComboBox comboBoxUom;
-    
+
     @FXML
     private ComboBox comboBoxCurrency;
-    
+
     @FXML
     private TextField textFieldTaux;
 
@@ -111,35 +109,36 @@ public class EditSalesController implements Initializable {
 
     @FXML
     private TextField textFieldRemarks;
-    
+
     @FXML
     private DatePicker date;
 
-    Set<String> items = new HashSet<>();
-    SuggestionProvider<String> provider = SuggestionProvider.create(items);
+    private final Set<String> items = new CopyOnWriteArraySet<>();
     private AutoCompletionBinding<String> autoCompleteBinding;
 
-    Set<String> customers = new HashSet<>();
-    SuggestionProvider<String> provider1 = SuggestionProvider.create(customers);
+    private final Set<String> customers = new CopyOnWriteArraySet<>();
     private AutoCompletionBinding<String> autoCompleteBinding1;
 
     private final Connection con;
 
     private int selectedTableViewRow = 0;
     private long itemId;
-    private long previousID;
+    private long loadedOrderId;
+    private String selectedItemName;
+    private boolean restoringRow;
 
-    public static long orderId;
 
     @Override
     public void initialize(URL url, ResourceBundle rb) {
         String rightPositionCSS = "-fx-alignment: CENTER-RIGHT;";
         String centerPostionCSS = "-fx-alignment: CENTER;";
-        AutoCompletionTextFieldBinding test = new AutoCompletionTextFieldBinding<>(textFieldItem, provider);
-        test.setOnAutoCompleted(e -> setUomAndPrice());
+        autoCompleteBinding = TextFields.bindAutoCompletion(textFieldItem,
+                request -> matchingSuggestions(items, request.getUserText()));
+        autoCompleteBinding.setOnAutoCompleted(e -> setUomAndPrice());
 
-        AutoCompletionTextFieldBinding test1 = new AutoCompletionTextFieldBinding<>(textFieldParty, provider1);
-        test1.setOnAutoCompleted(e -> setCustomer());
+        autoCompleteBinding1 = TextFields.bindAutoCompletion(textFieldParty,
+                request -> matchingSuggestions(customers, request.getUserText()));
+        autoCompleteBinding1.setOnAutoCompleted(e -> setCustomer());
 
         TableColumn<Item, String> columnItem = new TableColumn<>("Item");
         columnItem.setCellValueFactory(new PropertyValueFactory<>("item"));
@@ -154,7 +153,7 @@ public class EditSalesController implements Initializable {
         columnQuantity.setSortable(true);
         columnQuantity.setStyle(rightPositionCSS);
 
-        TableColumn<Item, Float> columnLocation = new TableColumn<>("Location");
+        TableColumn<Item, String> columnLocation = new TableColumn<>("Location");
         columnLocation.setCellValueFactory(new PropertyValueFactory<>("location"));
         columnLocation.setSortable(true);
         columnLocation.setStyle(centerPostionCSS);
@@ -184,89 +183,50 @@ public class EditSalesController implements Initializable {
 
         comboBoxLocation.getItems().setAll("Rack", "Depot", "Display");
         comboBoxLocation.getSelectionModel().select("Depot");
-        
+
         comboBoxCurrency.getItems().setAll("USD", "FC");
         comboBoxCurrency.getSelectionModel().select("USD");
 
-        try {
-            viewInvoice(orderId);
-        } catch (SQLException ex) {
-            Logger.getLogger(EditSalesController.class.getName()).log(Level.SEVERE, null, ex);
-        }
+        buttonSave.setDisable(true);
+        textFieldItem.textProperty().addListener((obs, oldValue, newValue) -> {
+            if (!restoringRow && !java.util.Objects.equals(selectedItemName, newValue)) {
+                itemId = 0;
+                selectedItemName = null;
+                comboBoxUom.getItems().clear();
+                textFieldPrice.clear();
+                textFieldAmount.clear();
+            }
+        });
+    }
+
+    private List<String> matchingSuggestions(Set<String> values, String input) {
+        if (input == null || input.length() < 3) return List.of();
+        String needle = input.toLowerCase(Locale.ROOT);
+        return values.stream().filter(v -> v != null && v.toLowerCase(Locale.ROOT).contains(needle))
+                .sorted().toList();
     }
 
     @FXML
-    @SuppressWarnings("empty-statement")
     void searchItem() {
-
-        String typedItem = textFieldItem.getText();
-        if (typedItem != null && typedItem.length() > 2) {
-            try {
-                boolean isNumeric = typedItem.chars().allMatch(Character::isDigit);
-                LocalDate documentDate = LocalDate.now();
-                Statement stmt = con.createStatement();
-                String query = null;
-                if (isNumeric) {
-                    query = "select code, a.name item_name, b.name as pack_unit, a.pack_size, c.name as standard_unit, "
-                            + "p.sale_price from items a, uoms b, uoms c,\n"
-                            + "(select item_id, sale_price from item_prices\n"
-                            + "where date'" + documentDate + "' between effective_from and effective_to) p\n"
-                            + "where code = ? and a.pack_unit_id = b.UOM_ID and a.standard_unit_id = c.uom_id\n"
-                            + "and a.item_id = p.item_id\n"
-                            + "order by 2";
-                    PreparedStatement pstmt = con.prepareStatement(query);
-                    pstmt.setString(1, typedItem);
-                    ResultSet rs = pstmt.executeQuery();
-
-                    String selectedItem = null;
-                    while (rs.next()) {
-                        items.add(rs.getString("item_name"));
-                        selectedItem = rs.getString("item_name");
-                    }
-                    if (selectedItem != null) {
-                        textFieldItem.setText(selectedItem);
-                    } else {
-                        query = "select code, a.name item_name, b.name as pack_unit, a.pack_size, c.name as standard_unit, "
-                                + "p.sale_price from items a, uoms b, uoms c,\n"
-                                + "(select item_id, sale_price from item_prices\n"
-                                + "where date'" + documentDate + "' between effective_from and effective_to) p\n"
-                                + "where upper(a.name) LIKE upper(?) and a.pack_unit_id = b.UOM_ID and a.standard_unit_id = c.uom_id\n"
-                                + "and a.item_id = p.item_id\n"
-                                + "order by 2";
-                        pstmt = con.prepareStatement(query);
-                        pstmt.setString(1, "%" + typedItem + "%");
-                        rs = pstmt.executeQuery();
-
-                        while (rs.next()) {
-                            items.add(rs.getString("item_name"));
-                        }
-                        Set<String> filteredAutoCompletions = new HashSet<>(items);
-                        provider.clearSuggestions();
-                        provider.addPossibleSuggestions(filteredAutoCompletions);
-                    }
-                } else {
-                    query = "select code, a.name item_name, b.name as pack_unit, a.pack_size, c.name as standard_unit, "
-                            + "p.sale_price from items a, uoms b, uoms c,\n"
-                            + "(select item_id, sale_price from item_prices\n"
-                            + "where date'" + documentDate + "' between effective_from and effective_to) p\n"
-                            + "where upper(a.name) LIKE upper(?) and a.pack_unit_id = b.UOM_ID and a.standard_unit_id = c.uom_id\n"
-                            + "and a.item_id = p.item_id\n"
-                            + "order by 2";
-                    PreparedStatement pstmt = con.prepareStatement(query);
-                    pstmt.setString(1, "%" + typedItem + "%");
-                    ResultSet rs = pstmt.executeQuery();
-
-                    while (rs.next()) {
-                        items.add(rs.getString("item_name"));
-                    }
-                    Set<String> filteredAutoCompletions = new HashSet<>(items);
-                    provider.clearSuggestions();
-                    provider.addPossibleSuggestions(filteredAutoCompletions);
-                }
-            } catch (SQLException ex) {
-                Logger.getLogger(AddSalesController.class.getName()).log(Level.SEVERE, null, ex);
+        if (con == null || restoringRow) return;
+        String typed = textFieldItem.getText();
+        items.clear();
+        if (typed == null || typed.length() < 3) return;
+        boolean numeric = typed.chars().allMatch(Character::isDigit);
+        String sql = "SELECT DISTINCT a.name FROM items a JOIN item_prices p ON p.item_id=a.item_id "
+                + "WHERE ? BETWEEN p.effective_from AND p.effective_to AND "
+                + (numeric ? "a.code=?" : "UPPER(a.name) LIKE UPPER(?)") + " ORDER BY a.name";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setDate(1, java.sql.Date.valueOf(LocalDate.now()));
+            ps.setString(2, numeric ? typed : "%" + typed + "%");
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) items.add(rs.getString(1));
             }
-        }
+            if (numeric && items.size() == 1) {
+                textFieldItem.setText(items.iterator().next());
+                setUomAndPrice();
+            }
+        } catch (SQLException ex) { reportError("Recherche produit", ex); }
     }
 
     public EditSalesController() {
@@ -275,114 +235,97 @@ public class EditSalesController implements Initializable {
     }
 
     public void setUomAndPrice() {
-        String pName = textFieldItem.getText();
-        try {
-            LocalDate documentDate = LocalDate.now();
-            Statement stmt = con.createStatement();
-            String query = "select a.item_id, a.name item_name, b.name as pack_unit, a.pack_size, c.name as standard_unit,"
-                    + "p.sale_price from items a, uoms b, uoms c,\n"
-                    + "(select item_id, sale_price from item_prices\n"
-                    + "where date'" + documentDate + "' between effective_from and effective_to) p\n"
-                    + "where a.name=? and a.pack_unit_id = b.UOM_ID and a.standard_unit_id = c.uom_id\n"
-                    + "and a.item_id = p.item_id\n"
-                    + "order by 2";
-            PreparedStatement pstmt = con.prepareStatement(query);
-            pstmt.setString(1, pName);
-            ResultSet rs = pstmt.executeQuery();
-
-            if (rs.next()) {
-                items.clear();
-                comboBoxUom.getItems().clear();
-                comboBoxUom.getItems().setAll(rs.getString("pack_unit"), rs.getString("standard_unit"));
-                comboBoxUom.getSelectionModel().select(rs.getString("pack_unit"));
-                textFieldPrice.setText(rs.getString("sale_price"));
-                itemId = rs.getLong("item_id");
-            } else {
-                comboBoxUom.getItems().clear();
-                textFieldPrice.clear();
-                itemId = 0;
+        if (con == null || restoringRow) return;
+        String sql = "SELECT a.item_id, b.name AS pack_unit, c.name AS standard_unit, p.sale_price "
+                + "FROM items a JOIN uoms b ON a.pack_unit_id=b.uom_id "
+                + "JOIN uoms c ON a.standard_unit_id=c.uom_id JOIN item_prices p ON a.item_id=p.item_id "
+                + "WHERE a.name=? AND ? BETWEEN p.effective_from AND p.effective_to "
+                + "ORDER BY p.effective_from DESC, p.item_price_id DESC";
+        itemId = 0;
+        selectedItemName = null;
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, textFieldItem.getText());
+            ps.setDate(2, java.sql.Date.valueOf(LocalDate.now()));
+            try (ResultSet rs = ps.executeQuery()) {
+                restoringRow = true;
+                try {
+                    comboBoxUom.getItems().clear();
+                    textFieldPrice.clear();
+                    if (rs.next()) {
+                        itemId = rs.getLong("item_id");
+                        selectedItemName = textFieldItem.getText();
+                        String pack = rs.getString("pack_unit"), standard = rs.getString("standard_unit");
+                        comboBoxUom.getItems().add(pack);
+                        if (!java.util.Objects.equals(pack, standard)) comboBoxUom.getItems().add(standard);
+                        comboBoxUom.getSelectionModel().select(pack);
+                        textFieldPrice.setText(rs.getBigDecimal("sale_price").toPlainString());
+                    }
+                } finally { restoringRow = false; }
             }
-        } catch (SQLException ex) {
-            System.out.println(ex);
-        }
+            calculatePrice();
+        } catch (SQLException ex) { reportError("Prix produit", ex); }
     }
 
     public void setPrice() {
-        String uom = (String) comboBoxUom.getSelectionModel().getSelectedItem();
-        System.out.println(uom);
-        try {
-            Statement stmt = con.createStatement();
-            String query = "select * from uoms where name=?";
-            PreparedStatement pstmt = con.prepareStatement(query);
-            pstmt.setString(1, uom);
-
-            ResultSet rs = pstmt.executeQuery();
-
-            if (rs.next()) {
-                String unitName = rs.getString("name");
-                String pCode = textFieldItem.getText();
-                LocalDate documentDate = LocalDate.now();
-                String query1 = "select code, a.name item_name, b.name as pack_unit, a.pack_size, c.name as standard_unit, "
-                        + "p.sale_price from items a, uoms b, uoms c,\n"
-                        + "(select item_id, sale_price from item_prices\n"
-                        + "where date'" + documentDate + "' between effective_from and effective_to) p\n"
-                        + "where a.name=? and a.pack_unit_id = b.UOM_ID and a.standard_unit_id = c.uom_id\n"
-                        + "and a.item_id = p.item_id\n"
-                        + "order by 2";
-                PreparedStatement pstmt1 = con.prepareStatement(query1);
-                pstmt1.setString(1, pCode);
-                ResultSet rs1 = pstmt1.executeQuery();
-                if (rs1.next()) {
-                    if (unitName.equals(rs1.getString("pack_unit"))) {
-                        float price = rs1.getFloat("sale_price");
-                        price = (float) (Math.round(price * 100) / 100.0);
-                        textFieldPrice.setText(String.valueOf(price));
-                    } else {
-                        int packSize = rs1.getInt("pack_size");
-                        float salePrice = rs1.getFloat("sale_price");
-                        float pricePerStandardUnit = packSize / salePrice;
-                        pricePerStandardUnit = (float) (Math.round(pricePerStandardUnit * 100) / 100.0);
-                        textFieldPrice.setText(String.valueOf(pricePerStandardUnit));
+        if (restoringRow || con == null || itemId == 0 || comboBoxUom.getValue() == null) return;
+        String sql = "SELECT b.name AS pack_unit, c.name AS standard_unit, a.pack_size, p.sale_price "
+                + "FROM items a JOIN uoms b ON a.pack_unit_id=b.uom_id "
+                + "JOIN uoms c ON a.standard_unit_id=c.uom_id JOIN item_prices p ON a.item_id=p.item_id "
+                + "WHERE a.item_id=? AND ? BETWEEN p.effective_from AND p.effective_to "
+                + "ORDER BY p.effective_from DESC, p.item_price_id DESC";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setLong(1, itemId);
+            ps.setDate(2, java.sql.Date.valueOf(LocalDate.now()));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) { textFieldPrice.clear(); textFieldAmount.clear(); return; }
+                BigDecimal price = rs.getBigDecimal("sale_price");
+                String unit = (String) comboBoxUom.getValue();
+                if (!unit.equals(rs.getString("pack_unit"))) {
+                    BigDecimal size = rs.getBigDecimal("pack_size");
+                    if (!unit.equals(rs.getString("standard_unit")) || size == null || size.signum() <= 0) {
+                        throw new IllegalArgumentException("Unité ou taille de carton invalide.");
                     }
+                    price = price.divide(size, 2, RoundingMode.HALF_UP);
                 }
-                this.calculatePrice();
-            } else {
-
+                textFieldPrice.setText(money(price).toPlainString());
+                calculatePrice();
             }
-        } catch (SQLException ex) {
-            System.out.println(ex);
+        } catch (SQLException | IllegalArgumentException ex) {
+            textFieldPrice.clear(); textFieldAmount.clear(); reportError("Prix produit", ex);
         }
     }
 
     public void calculatePrice() {
-        if (!textFieldPrice.getText().isEmpty() && !textFieldQty.getText().isEmpty()) {
-            float qty = Float.parseFloat(textFieldQty.getText());
-            float amt = Float.parseFloat(textFieldPrice.getText());
-            float tot = qty * amt;
-            tot = (float) (Math.round(tot * 100) / 100.0);
-            textFieldAmount.setText(String.valueOf(tot));
-        }
+        if (restoringRow) return;
+        try {
+            if (textFieldPrice.getText().isBlank() || textFieldQty.getText().isBlank()) {
+                textFieldAmount.clear(); return;
+            }
+            textFieldAmount.setText(money(readAmount(textFieldQty).multiply(readAmount(textFieldPrice))).toPlainString());
+        } catch (IllegalArgumentException ex) { textFieldAmount.clear(); }
     }
 
     public void addItemInTableView() {
-        if (selectedTableViewRow != 0) {
-            int selectedRowNum = tableViewItem.getSelectionModel().getSelectedIndex();
-            tableViewItem.getItems().remove(selectedRowNum);
-
-            tableViewItem.getItems().add(selectedRowNum, new Item(textFieldItem.getText(), (String) comboBoxUom.getSelectionModel().getSelectedItem(),
-                    Float.parseFloat(textFieldQty.getText()), Float.parseFloat(textFieldPrice.getText()), Float.parseFloat(textFieldAmount.getText()), (String) comboBoxLocation.getSelectionModel().getSelectedItem(),
-                    itemId)
-            );
-            selectedTableViewRow = 0;
-        } else {
-            tableViewItem.getItems().add(new Item(textFieldItem.getText(), (String) comboBoxUom.getSelectionModel().getSelectedItem(),
-                    Float.parseFloat(textFieldQty.getText()), Float.parseFloat(textFieldPrice.getText()), Float.parseFloat(textFieldAmount.getText()), (String) comboBoxLocation.getSelectionModel().getSelectedItem(),
-                    itemId)
-            );
-        }
-        this.clearHeaderForm();
-        this.calculateTotalAmount();
-
+        try {
+            BigDecimal qty = readAmount(textFieldQty), price = readAmount(textFieldPrice);
+            if (itemId <= 0 || !java.util.Objects.equals(selectedItemName, textFieldItem.getText())
+                    || comboBoxUom.getValue() == null || comboBoxLocation.getValue() == null
+                    || qty.signum() <= 0 || textFieldPrice.getText().isBlank() || price.signum() < 0) {
+                throw new IllegalArgumentException("Produit, quantité, unité, emplacement ou prix invalide.");
+            }
+            Item item = new Item(textFieldItem.getText(), (String) comboBoxUom.getValue(),
+                    qty.floatValue(), price.floatValue(), money(qty.multiply(price)).floatValue(),
+                    (String) comboBoxLocation.getValue(), itemId);
+            if (!Float.isFinite(item.getQuantity()) || !Float.isFinite(item.getPrice()) || !Float.isFinite(item.getAmount()))
+                throw new IllegalArgumentException("Montant trop grand.");
+            if (selectedTableViewRow != 0) {
+                int index = tableViewItem.getSelectionModel().getSelectedIndex();
+                if (index < 0) throw new IllegalArgumentException("Sélectionnez la ligne à modifier.");
+                tableViewItem.getItems().set(index, item);
+            } else tableViewItem.getItems().add(item);
+            clearHeaderForm();
+            calculateTotalAmount();
+        } catch (IllegalArgumentException ex) { new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait(); }
     }
 
     public void clearHeaderForm() {
@@ -397,55 +340,57 @@ public class EditSalesController implements Initializable {
         tableViewItem.scrollTo(tableViewItem.getItems().size());
         this.selectedTableViewRow = 0;
         itemId = 0;
+        selectedItemName = null;
+        tableViewItem.getSelectionModel().clearSelection();
     }
+
+    private BigDecimal readAmount(TextField field) {
+        String value = field.getText();
+        return value == null || value.isBlank() ? BigDecimal.ZERO : new BigDecimal(value.trim().replace(',', '.'));
+    }
+
+    private BigDecimal money(BigDecimal amount) { return amount.setScale(2, RoundingMode.HALF_UP); }
+    private BigDecimal decimal(float value) { return new BigDecimal(Float.toString(value)); }
 
     @FXML
     private void calculateDueAmount() {
-        float paidAmount = (float) 0.0;
-        float paybleAmount = Float.parseFloat(textFieldTotalPaybleAmount.getText());
-        if (!textFieldTotalPaidAmount.getText().isEmpty()) {
-            paidAmount = Float.parseFloat(textFieldTotalPaidAmount.getText());
-        }
-
-        textFieldTotalDueAmount.setText(Float.toString(paybleAmount - paidAmount));
+        try {
+            textFieldTotalDueAmount.setText(money(readAmount(textFieldTotalPaybleAmount)
+                    .subtract(readAmount(textFieldTotalPaidAmount))).toPlainString());
+        } catch (IllegalArgumentException ex) { textFieldTotalDueAmount.clear(); }
     }
 
     @FXML
     private void calculateTotalAmount() {
-        float amount = 0;
-        float quantity = 0;
-        float other = 0;
-        amount = tableViewItem.getItems().stream().map((item) -> item.getAmount()).reduce(amount, (accumulator, _item) -> accumulator + _item);
-
-        quantity = tableViewItem.getItems().stream().map((item) -> item.getQuantity()).reduce(quantity, (accumulator, _item) -> accumulator + _item);
-
         try {
-            other = Float.parseFloat(textFieldTotalOther.getText());
-
-        } catch (Exception e) {
-
-        }
-        textFieldTotalPaybleAmount.setText(Float.toString(amount + other));
-
-        textFieldTotalQuantity.setText(Float.toString(quantity));
-        textFieldTotalAmount.setText(Float.toString(amount));
-        calculateDueAmount();
+            BigDecimal quantity = BigDecimal.ZERO, amount = BigDecimal.ZERO;
+            for (Item item : tableViewItem.getItems()) {
+                quantity = quantity.add(decimal(item.getQuantity()));
+                amount = amount.add(decimal(item.getAmount()));
+            }
+            textFieldTotalQuantity.setText(quantity.toPlainString());
+            textFieldTotalAmount.setText(money(amount).toPlainString());
+            textFieldTotalPaybleAmount.setText(money(amount.add(readAmount(textFieldTotalOther))).toPlainString());
+            calculateDueAmount();
+        } catch (IllegalArgumentException ex) { textFieldTotalPaybleAmount.clear(); textFieldTotalDueAmount.clear(); }
     }
 
     public void getSelectedRowTableView() {
-        List<Item> collect = (List<Item>) tableViewItem.getSelectionModel().getSelectedItems().stream().collect(Collectors.toList());
-        if (collect.size() > 0) {
+        Item item = tableViewItem.getSelectionModel().getSelectedItem();
+        if (item == null) return;
+        restoringRow = true;
+        try {
             selectedTableViewRow = 1;
-            itemId = collect.get(0).getItemId();
-            textFieldItem.setText(collect.get(0).getItem());
-            comboBoxUom.getItems().clear();
-            comboBoxUom.getItems().add(collect.get(0).getUom());
-            comboBoxUom.getSelectionModel().select(collect.get(0).getUom());
-            textFieldQty.setText(Float.toString(collect.get(0).getQuantity()));
-            comboBoxLocation.getSelectionModel().select(collect.get(0).getLocation());
-            textFieldPrice.setText(Float.toString(collect.get(0).getPrice()));
-            textFieldAmount.setText(Float.toString(collect.get(0).getAmount()));
-        }
+            itemId = item.getItemId();
+            selectedItemName = item.getItem();
+            textFieldItem.setText(item.getItem());
+            comboBoxUom.getItems().setAll(item.getUom());
+            comboBoxUom.setValue(item.getUom());
+            textFieldQty.setText(Float.toString(item.getQuantity()));
+            comboBoxLocation.setValue(item.getLocation());
+            textFieldPrice.setText(Float.toString(item.getPrice()));
+            textFieldAmount.setText(Float.toString(item.getAmount()));
+        } finally { restoringRow = false; }
     }
 
     public void deleteTableViewRow() {
@@ -458,50 +403,123 @@ public class EditSalesController implements Initializable {
 
     @FXML
     private void save(ActionEvent event) {
-        LocalDate documentDate = LocalDate.now();
-        try {
-            Statement stmt = con.createStatement();
-            stmt.executeQuery("delete from sales where order_id = " + orderId);
-            stmt.executeQuery("delete from sale_details where order_id =" + orderId);
-            String query = "insert into sales (order_id,INVOICE_DATE,TOTAL_QUANTITY,TOTAL_AMOUNT,OTHER_AMOUNT,TOTAL_PAYBLE_AMOUNT,"
-                    + "TOTAL_PAID_AMOUNT,TOTAL_DUE_AMOUNT,PARTY_NAME,PARTY_CONTACT,CURRENCY,TAUX,REMARKS)"
-                    + "values(" + orderId + "," + "date '" + date.getValue() + "','" + textFieldTotalQuantity.getText() + "','" + textFieldTotalAmount.getText() + "',"
-                    + "'" + textFieldTotalOther.getText() + "','" + textFieldTotalPaybleAmount.getText() + "','" + textFieldTotalPaidAmount.getText() + "','" + textFieldTotalDueAmount.getText() + "',"
-                    + "'" + textFieldParty.getText() + "','" + textFieldContact.getText() + "',"
-                    + "'" + comboBoxCurrency.getValue() + "','" + textFieldTaux.getText() + "',"
-                    + "'" + textFieldRemarks.getText() + "')";
-            int rs = stmt.executeUpdate(query);
-
-            String posDetailsQuery = "insert into sale_details (order_id,ITEM_ID,ITEM_NAME,UOM,QUANTITY,PRICE,AMOUNT) ";
-            int count = 0;
-            for (Item item : tableViewItem.getItems()) {
-                posDetailsQuery += "select " + orderId + ",'" + item.getItemId() + "','" + item.getItem() + "','" + item.getUom() + "'," + item.getQuantity() + "," + item.getPrice() + "," + item.getAmount() + " from dual ";
-                if (count != (tableViewItem.getItems().size() - 1)) {
-                    posDetailsQuery += "union all ";
-                }
-                count++;
-            }
-            ResultSet record = stmt.executeQuery(posDetailsQuery);
-
-            clearFooterForm();
-            Window owner = buttonSave.getScene().getWindow();
-
-            AlertHelper.showAlert(Alert.AlertType.INFORMATION, owner, "Information",
-                    "A record has been updated successfully.");
-
-            Scene scene = (Scene) ((Node) event.getSource()).getScene();
-            Parent parent;
-            try {
-                parent = FXMLLoader.load(getClass().getResource("/view/AddSalesView.fxml"));
-                BorderPane borderPane = (BorderPane) scene.lookup("#borderPane");
-                borderPane.setCenter(parent);
-            } catch (IOException ex) {
-                Logger.getLogger(ListSalesController.class.getName()).log(Level.SEVERE, null, ex);
-            }
-
-        } catch (SQLException ex) {
-            System.out.println(ex);
+        if (loadedOrderId <= 0) return;
+        if (tableViewItem.getItems().isEmpty()) {
+            new Alert(Alert.AlertType.WARNING, "Ajoutez au moins un produit.").showAndWait(); return;
         }
+        if (selectedTableViewRow != 0 || !textFieldItem.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Validez la ligne avec Add/Update ou effacez la saisie avant Save.").showAndWait(); return;
+        }
+        final BigDecimal totalQty, total, other, payable, paid, due, rate;
+        try {
+            if (date.getValue() == null || comboBoxCurrency.getValue() == null)
+                throw new IllegalArgumentException("Date et devise obligatoires.");
+            BigDecimal q = BigDecimal.ZERO, a = BigDecimal.ZERO;
+            for (Item item : tableViewItem.getItems()) {
+                if (item.getItemId() <= 0 || item.getUom() == null || item.getLocation() == null
+                        || item.getQuantity() <= 0 || item.getPrice() < 0)
+                    throw new IllegalArgumentException("Ligne de vente invalide.");
+                q = q.add(decimal(item.getQuantity()));
+                a = a.add(money(decimal(item.getQuantity()).multiply(decimal(item.getPrice()))));
+            }
+            totalQty = q; total = money(a);
+            other = money(readAmount(textFieldTotalOther));
+            payable = money(total.add(other));
+            paid = money(readAmount(textFieldTotalPaidAmount));
+            due = payable.subtract(paid);
+            rate = readAmount(textFieldTaux);
+            if (payable.signum() <= 0 || paid.signum() < 0 || due.signum() < 0 || rate.signum() < 0)
+                throw new IllegalArgumentException("Montants ou taux invalides.");
+        } catch (IllegalArgumentException ex) {
+            new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait(); return;
+        }
+        try {
+            inTransaction(() -> {
+                String update = "UPDATE sales SET invoice_date=?, total_quantity=?, total_amount=?, "
+                        + "other_amount=?, total_payble_amount=?, total_paid_amount=?, total_due_amount=?, "
+                        + "party_name=?, party_contact=?, currency=?, taux=?, remarks=? WHERE order_id=?";
+                try (PreparedStatement ps = con.prepareStatement(update)) {
+                    ps.setDate(1, java.sql.Date.valueOf(date.getValue()));
+                    ps.setBigDecimal(2, totalQty); ps.setBigDecimal(3, total);
+                    ps.setBigDecimal(4, other); ps.setBigDecimal(5, payable);
+                    ps.setBigDecimal(6, paid); ps.setBigDecimal(7, due);
+                    ps.setString(8, textFieldParty.getText()); ps.setString(9, textFieldContact.getText());
+                    ps.setString(10, (String) comboBoxCurrency.getValue()); ps.setBigDecimal(11, rate);
+                    ps.setString(12, textFieldRemarks.getText()); ps.setLong(13, loadedOrderId);
+                    if (ps.executeUpdate() != 1) throw new SQLException("Vente absente ou identifiant non unique.");
+                }
+                try (PreparedStatement ps = con.prepareStatement("DELETE FROM sale_details WHERE order_id=?")) {
+                    ps.setLong(1, loadedOrderId); ps.executeUpdate();
+                }
+                String insert = "INSERT INTO sale_details (order_id,item_id,item_name,location,uom,quantity,price,amount) VALUES (?,?,?,?,?,?,?,?)";
+                try (PreparedStatement ps = con.prepareStatement(insert)) {
+                    for (Item item : tableViewItem.getItems()) {
+                        ps.setLong(1, loadedOrderId); ps.setLong(2, item.getItemId());
+                        ps.setString(3, item.getItem()); ps.setString(4, item.getLocation());
+                        ps.setString(5, item.getUom()); ps.setBigDecimal(6, decimal(item.getQuantity()));
+                        ps.setBigDecimal(7, decimal(item.getPrice()));
+                        ps.setBigDecimal(8, money(decimal(item.getQuantity()).multiply(decimal(item.getPrice()))));
+                        if (ps.executeUpdate() != 1) throw new SQLException("Insertion détail incomplète.");
+                    }
+                }
+                // Stock et lien avec les retours : règles métier à valider avant production.
+            });
+        } catch (SQLException | RuntimeException ex) {
+            reportError("Modification non confirmée : vérifiez Oracle avant de réessayer", ex); return;
+        }
+        buttonSave.setDisable(true);
+        new Alert(Alert.AlertType.INFORMATION, "Vente " + loadedOrderId + " modifiée.").showAndWait();
+        try {
+            Scene scene = ((Node) event.getSource()).getScene();
+            BorderPane panel = (BorderPane) scene.lookup("#borderPane");
+            if (panel == null) throw new IOException("Dashboard introuvable.");
+            Parent parent = FXMLLoader.load(getClass().getResource("/view/ListSalesView.fxml"));
+            panel.setCenter(parent);
+        } catch (IOException | RuntimeException ex) { reportError("Vente enregistrée, retour à la liste impossible", ex); }
+    }
+
+    @FunctionalInterface
+    private interface SqlWork { void run() throws SQLException; }
+
+    private void inTransaction(SqlWork work) throws SQLException {
+        if (con == null || con.isClosed() || !con.getAutoCommit())
+            throw new SQLException("Connexion indisponible ou transaction déjà active.");
+        con.setAutoCommit(false);
+        boolean committed = false;
+        try {
+            work.run();
+            con.commit();
+            committed = true;
+        } catch (SQLException | RuntimeException ex) {
+            try { con.rollback(); }
+            catch (SQLException rollbackError) {
+                ex.addSuppressed(rollbackError);
+                try { con.close(); } catch (SQLException closeError) { ex.addSuppressed(closeError); }
+                throw ex;
+            }
+            try { con.setAutoCommit(true); }
+            catch (SQLException restoreError) {
+                ex.addSuppressed(restoreError);
+                try { con.close(); } catch (SQLException closeError) { ex.addSuppressed(closeError); }
+            }
+            throw ex;
+        }
+        if (committed) {
+            try { con.setAutoCommit(true); }
+            catch (SQLException ex) {
+                // The commit succeeded; do not tell the user to repeat the write.
+                try { con.close(); } catch (SQLException closeError) { ex.addSuppressed(closeError); }
+                ex.printStackTrace();
+                new Alert(Alert.AlertType.WARNING, "Transaction enregistrée. Redémarrez ERP : connexion à réinitialiser.").showAndWait();
+            }
+        }
+    }
+
+    private void reportError(String title, Exception ex) {
+        ex.printStackTrace();
+        Alert alert = new Alert(Alert.AlertType.ERROR, String.valueOf(ex.getMessage()));
+        alert.setHeaderText(title);
+        alert.showAndWait();
     }
 
     @FXML
@@ -526,7 +544,7 @@ public class EditSalesController implements Initializable {
         textFieldTotalPaidAmount.clear();
         textFieldTotalPaybleAmount.clear();
         textFieldTotalQuantity.clear();
-        date.getEditor().clear();
+        date.setValue(null);
     }
 
     private void setCustomer() {
@@ -534,56 +552,45 @@ public class EditSalesController implements Initializable {
 
     @FXML
     private void searchCustomer() {
-        String searchText = textFieldParty.getText();
-        if (searchText != null && searchText.length() > 2) {
-            try {
-                Statement stmt = con.createStatement();
-                String query = "select * from customers where upper(name) LIKE upper(?)";
-                PreparedStatement pstmt = con.prepareStatement(query);
-                pstmt.setString(1, "%" + searchText + "%");
-                ResultSet rs = pstmt.executeQuery();
-
-                while (rs.next()) {
-                    customers.add(rs.getString("NAME"));
-                }
-                Set<String> filteredAutoCompletions = new HashSet<>(customers);
-                provider1.clearSuggestions();
-                provider1.addPossibleSuggestions(filteredAutoCompletions);
-            } catch (SQLException ex) {
-//                Logger.getLogger(Dashboard.class.getName()).log(Level.SEVERE, null, ex);
-            }
-        }
+        customers.clear();
+        String value = textFieldParty.getText();
+        if (con == null || value == null || value.length() < 3) return;
+        try (PreparedStatement ps = con.prepareStatement("SELECT name FROM customers WHERE UPPER(name) LIKE UPPER(?)")) {
+            ps.setString(1, "%" + value + "%");
+            try (ResultSet rs = ps.executeQuery()) { while (rs.next()) customers.add(rs.getString(1)); }
+        } catch (SQLException ex) { reportError("Recherche client", ex); }
     }
 
     public void viewInvoice(long id) throws SQLException {
-        String query = "select * from sales where order_id = '" + id + "'";
-        PreparedStatement pstmt = con.prepareStatement(query);
-        ResultSet rs = pstmt.executeQuery();
-
-        while (rs.next()) {
-            System.out.println(rs.getString("party_name"));
-            textFieldTotalQuantity.setText(String.valueOf(rs.getFloat("total_quantity")));
-            textFieldTotalAmount.setText(String.valueOf(rs.getFloat("total_amount")));
-            textFieldTotalOther.setText(String.valueOf(rs.getFloat("other_amount")));
-            textFieldTotalPaybleAmount.setText(String.valueOf(rs.getFloat("total_payble_amount")));
-            textFieldTotalPaidAmount.setText(String.valueOf(rs.getFloat("total_paid_amount")));
-            textFieldTotalDueAmount.setText(String.valueOf(rs.getFloat("total_due_amount")));
-            textFieldParty.setText(rs.getString("party_name"));
-            textFieldContact.setText(rs.getString("party_contact"));
-            comboBoxCurrency.setValue(rs.getString("currency"));
-            textFieldTaux.setText(String.valueOf(rs.getFloat("taux")));
-            textFieldRemarks.setText(rs.getString("remarks"));
-            date.setValue(new java.sql.Date(rs.getDate("invoice_date").getTime()).toLocalDate());
-            query = "select * from sale_details where order_id = '" + id + "'";
-            pstmt = con.prepareStatement(query);
-            rs = pstmt.executeQuery();
-            System.out.println(query);
-            while (rs.next()) {
-                tableViewItem.getItems().add(new Item(rs.getString("item_name"), rs.getString("uom"),
-                        rs.getFloat("quantity"), rs.getFloat("price"), rs.getFloat("amount"), rs.getString("location"), rs.getLong("item_id"))
-                );
+        loadedOrderId = 0;
+        buttonSave.setDisable(true);
+        tableViewItem.getItems().clear();
+        try (PreparedStatement ps = con.prepareStatement("SELECT * FROM sales WHERE order_id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new SQLException("Vente introuvable : " + id);
+                textFieldTotalQuantity.setText(String.valueOf(rs.getFloat("total_quantity")));
+                textFieldTotalAmount.setText(String.valueOf(rs.getFloat("total_amount")));
+                textFieldTotalOther.setText(String.valueOf(rs.getFloat("other_amount")));
+                textFieldTotalPaybleAmount.setText(String.valueOf(rs.getFloat("total_payble_amount")));
+                textFieldTotalPaidAmount.setText(String.valueOf(rs.getFloat("total_paid_amount")));
+                textFieldTotalDueAmount.setText(String.valueOf(rs.getFloat("total_due_amount")));
+                textFieldParty.setText(rs.getString("party_name")); textFieldContact.setText(rs.getString("party_contact"));
+                comboBoxCurrency.setValue(rs.getString("currency")); textFieldTaux.setText(String.valueOf(rs.getFloat("taux")));
+                textFieldRemarks.setText(rs.getString("remarks"));
+                java.sql.Date invoiceDate = rs.getDate("invoice_date");
+                date.setValue(invoiceDate == null ? null : invoiceDate.toLocalDate());
+                if (rs.next()) throw new SQLException("Identifiant de vente non unique : " + id);
             }
         }
-
+        try (PreparedStatement ps = con.prepareStatement("SELECT * FROM sale_details WHERE order_id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) tableViewItem.getItems().add(new Item(rs.getString("item_name"), rs.getString("uom"),
+                        rs.getFloat("quantity"), rs.getFloat("price"), rs.getFloat("amount"), rs.getString("location"), rs.getLong("item_id")));
+            }
+        }
+        loadedOrderId = id;
+        buttonSave.setDisable(false);
     }
 }

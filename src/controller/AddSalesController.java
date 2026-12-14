@@ -123,7 +123,7 @@ public class AddSalesController implements Initializable {
 
     private final Connection con;
 
-    private static final boolean PREVIEW_ONLY = true;
+    private static final boolean PREVIEW_ONLY = false;
     private long lastSavedOrderId;
     private int selectedTableViewRow = 0;
     private long itemId;
@@ -479,6 +479,34 @@ public class AddSalesController implements Initializable {
         if (tableViewItem.getItems().isEmpty()) {
             new Alert(Alert.AlertType.WARNING,
                     "Ajoutez au moins un produit.")
+                    .showAndWait();
+            return;
+        }
+
+        try {
+            BigDecimal payable =
+                    readAmount(textFieldTotalPaybleAmount);
+
+            BigDecimal paid =
+                    readAmount(textFieldTotalPaidAmount);
+
+            if (date.getValue() == null) {
+                throw new IllegalArgumentException(
+                        "Veuillez sélectionner une date.");
+            }
+
+            if (payable.signum() <= 0) {
+                throw new IllegalArgumentException(
+                        "Le montant total doit être positif.");
+            }
+
+            if (paid.signum() < 0 || paid.compareTo(payable) > 0) {
+                throw new IllegalArgumentException(
+                        "Le montant payé est invalide.");
+            }
+
+        } catch (IllegalArgumentException ex) {
+            new Alert(Alert.AlertType.WARNING, ex.getMessage())
                     .showAndWait();
             return;
         }
