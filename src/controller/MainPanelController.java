@@ -208,44 +208,48 @@ public class MainPanelController implements Initializable {
     @FXML
     private void loadFXML(String fileName) {
 
-        URL resource = getClass().getResource(
-                "/view/" + fileName + ".fxml"
-        );
+        String path = "/view/" + fileName + ".fxml";
+
+        System.out.println("[ERP] Loading: " + path);
+
+        URL resource = getClass().getResource(path);
 
         if (resource == null) {
 
+            System.err.println("[ERP] Missing resource: " + path);
+
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
             alert.setTitle("ERP");
-            alert.setHeaderText("Module en cours de développement");
-
-            alert.setContentText(
-                    "Le module " + fileName +
-                            " n'est pas encore disponible."
-            );
-
+            alert.setHeaderText("Module non intégré");
+            alert.setContentText("Fichier manquant : " + path);
             alert.showAndWait();
+
             return;
         }
 
         try {
 
-            Parent parent = FXMLLoader.load(resource);
+            FXMLLoader loader = new FXMLLoader(resource);
+            Parent parent = loader.load();
 
             borderPane.setCenter(parent);
 
-        } catch (IOException ex) {
+            System.out.println("[ERP] Module loaded: " + fileName);
 
-            Logger.getLogger(
-                    MainPanelController.class.getName()
-            ).log(Level.SEVERE, null, ex);
+        } catch (Exception ex) {
+
+            ex.printStackTrace();
+
+            Throwable cause = ex;
+
+            while (cause.getCause() != null) {
+                cause = cause.getCause();
+            }
 
             Alert alert = new Alert(Alert.AlertType.ERROR);
-
-            alert.setTitle("Erreur");
-            alert.setHeaderText("Impossible de charger le module");
-            alert.setContentText(ex.getMessage());
-
+            alert.setTitle("ERP - Erreur");
+            alert.setHeaderText("Erreur de chargement : " + fileName);
+            alert.setContentText(cause.toString());
             alert.showAndWait();
         }
     }
