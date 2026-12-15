@@ -1,251 +1,275 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package controller;
 
+import database.DbConnection;
 import java.io.IOException;
 import java.net.URL;
-import java.util.ArrayList;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.ResourceBundle;
+import java.util.TreeSet;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.fxml.Initializable;
+import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.chart.AreaChart;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.XYChart;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.layout.Background;
+import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 
-import java.util.Objects;
-import javafx.scene.control.Alert;
-
-/**
- * FXML Controller class
- */
 public class MainPanelController implements Initializable {
 
-    @FXML
-    private BorderPane borderPane;
+    @FXML private BorderPane borderPane;
 
-    @FXML
-    private Button addPurchase, purchaseDetail, addPurchaseReturn, purchaseReturnDetail, addSales, salesDetail, addSalesReturn, salesReturnDetail;
-    
+    @FXML private Button dashboardBtn, addPurchase, purchaseDetail, addPurchaseReturn, purchaseReturnDetail,
+            addSales, salesDetail, addSalesReturn, salesReturnDetail, stockViewBtn;
+
+    @FXML private Label lblTotalPurchase, lblTotalSale, lblTotalReceipt, lblTotalPayment, lblNetProfit, lblStockValue;
+
+    @FXML private AreaChart<String, Number> chartPurchase;
+    @FXML private AreaChart<String, Number> chartSale;
+    @FXML private LineChart<String, Number> chartReceipt;
+
     private List<Button> menus;
-    
-    @FXML
-    private AreaChart<?, ?> chartPurchase;
+    private Node dashboardHomeView;
+    private final Connection con;
 
-    @FXML
-    private AreaChart<?, ?> chartSale;
-    
-    @FXML
-    private LineChart<?, ?> chartReceipt;
+    public MainPanelController() {
+        DbConnection dbc = DbConnection.getDatabaseConnection();
+        con = dbc.getConnection();
+    }
 
-    /**
-     * Initializes the controller class.
-     */
     @Override
     public void initialize(URL url, ResourceBundle rb) {
-        menus = Arrays.asList(addPurchase, purchaseDetail, addPurchaseReturn, purchaseReturnDetail, addSales,
-                salesDetail, addSalesReturn, salesReturnDetail);
-        XYChart.Series purchaseSeries= new XYChart.Series();
-        
-        purchaseSeries.getData().add(new XYChart.Data("1", 8000));
-        purchaseSeries.getData().add(new XYChart.Data("2", 7500));
-        purchaseSeries.getData().add(new XYChart.Data("3", 9500));
-        purchaseSeries.getData().add(new XYChart.Data("5", 3600));
-        purchaseSeries.getData().add(new XYChart.Data("6", 4000));
-        purchaseSeries.getData().add(new XYChart.Data("7", 9800));
-        purchaseSeries.getData().add(new XYChart.Data("8", 12000));
-        purchaseSeries.getData().add(new XYChart.Data("9", 5000));
-        purchaseSeries.getData().add(new XYChart.Data("10", 6000));
-        purchaseSeries.getData().add(new XYChart.Data("11", 6500));
-        purchaseSeries.getData().add(new XYChart.Data("12", 8000));
-        purchaseSeries.getData().add(new XYChart.Data("13", 9000));
-        purchaseSeries.getData().add(new XYChart.Data("14", 10000));
-        purchaseSeries.getData().add(new XYChart.Data("15", 7800));
-        purchaseSeries.getData().add(new XYChart.Data("16", 14500));
-        purchaseSeries.getData().add(new XYChart.Data("17", 12000));
-        
-        XYChart.Series purchaseReturnSeries= new XYChart.Series();
-        
-        purchaseReturnSeries.getData().add(new XYChart.Data("1", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("2", 100));
-        purchaseReturnSeries.getData().add(new XYChart.Data("3", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("5", 80));
-        purchaseReturnSeries.getData().add(new XYChart.Data("6", 110));
-        purchaseReturnSeries.getData().add(new XYChart.Data("7", 75));
-        purchaseReturnSeries.getData().add(new XYChart.Data("8", 1000));
-        purchaseReturnSeries.getData().add(new XYChart.Data("9", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("10", 200));
-        purchaseReturnSeries.getData().add(new XYChart.Data("11", 95));
-        purchaseReturnSeries.getData().add(new XYChart.Data("12", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("13", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("14", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("15", 100));
-        purchaseReturnSeries.getData().add(new XYChart.Data("16", 90));
-        purchaseReturnSeries.getData().add(new XYChart.Data("17", 0));
-        
-        XYChart.Series saleSeries = new XYChart.Series();
-        
-        saleSeries.getData().add(new XYChart.Data("1", 12544));
-        saleSeries.getData().add(new XYChart.Data("2", 10544));
-        saleSeries.getData().add(new XYChart.Data("3", 9544));
-        saleSeries.getData().add(new XYChart.Data("5", 5857));
-        saleSeries.getData().add(new XYChart.Data("6", 6200));
-        saleSeries.getData().add(new XYChart.Data("7", 8565));
-        saleSeries.getData().add(new XYChart.Data("8", 13000));
-        saleSeries.getData().add(new XYChart.Data("9", 9832));
-        saleSeries.getData().add(new XYChart.Data("10", 6555));
-        saleSeries.getData().add(new XYChart.Data("11", 8928));
-        saleSeries.getData().add(new XYChart.Data("12", 6233));
-        saleSeries.getData().add(new XYChart.Data("13", 7021));
-        saleSeries.getData().add(new XYChart.Data("14", 8936));
-        saleSeries.getData().add(new XYChart.Data("15", 7895));
-        saleSeries.getData().add(new XYChart.Data("16", 8954));
-        saleSeries.getData().add(new XYChart.Data("17", 7224));
-        
-        XYChart.Series saleReturnSeries = new XYChart.Series();
-        
-        saleReturnSeries.getData().add(new XYChart.Data("1", 800));
-        saleReturnSeries.getData().add(new XYChart.Data("2", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("3", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("5", 752));
-        saleReturnSeries.getData().add(new XYChart.Data("6", 42));
-        saleReturnSeries.getData().add(new XYChart.Data("7", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("8", 22));
-        saleReturnSeries.getData().add(new XYChart.Data("9", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("10", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("11", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("12", 118));
-        saleReturnSeries.getData().add(new XYChart.Data("13", 72));
-        saleReturnSeries.getData().add(new XYChart.Data("14", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("15", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("16", 8));
-        saleReturnSeries.getData().add(new XYChart.Data("17", 2));
-        
-        XYChart.Series receiptSeries = new XYChart.Series();
-        
-        receiptSeries.getData().add(new XYChart.Data("1", 12000));
-        receiptSeries.getData().add(new XYChart.Data("2", 10000));
-        receiptSeries.getData().add(new XYChart.Data("3", 9000));
-        receiptSeries.getData().add(new XYChart.Data("5", 15000));
-        receiptSeries.getData().add(new XYChart.Data("6", 6200));
-        receiptSeries.getData().add(new XYChart.Data("7", 8000));
-        receiptSeries.getData().add(new XYChart.Data("8", 12000));
-        receiptSeries.getData().add(new XYChart.Data("9", 9000));
-        receiptSeries.getData().add(new XYChart.Data("10", 6555));
-        receiptSeries.getData().add(new XYChart.Data("11", 8000));
-        receiptSeries.getData().add(new XYChart.Data("12", 4000));
-        receiptSeries.getData().add(new XYChart.Data("13", 8950));
-        receiptSeries.getData().add(new XYChart.Data("14", 7000));
-        receiptSeries.getData().add(new XYChart.Data("15", 12000));
-        receiptSeries.getData().add(new XYChart.Data("16", 8500));
-        receiptSeries.getData().add(new XYChart.Data("17", 5000));
-        
-        XYChart.Series paymentSeries = new XYChart.Series();
-        
-        paymentSeries.getData().add(new XYChart.Data("1", 6000));
-        paymentSeries.getData().add(new XYChart.Data("2", 5000));
-        paymentSeries.getData().add(new XYChart.Data("3", 8000));
-        paymentSeries.getData().add(new XYChart.Data("5", 12000));
-        paymentSeries.getData().add(new XYChart.Data("6", 6000));
-        paymentSeries.getData().add(new XYChart.Data("7", 10000));
-        paymentSeries.getData().add(new XYChart.Data("8", 10000));
-        paymentSeries.getData().add(new XYChart.Data("9", 8000));
-        paymentSeries.getData().add(new XYChart.Data("10", 5000));
-        paymentSeries.getData().add(new XYChart.Data("11", 7000));
-        paymentSeries.getData().add(new XYChart.Data("12", 6000));
-        paymentSeries.getData().add(new XYChart.Data("13", 8000));
-        paymentSeries.getData().add(new XYChart.Data("14", 6500));
-        paymentSeries.getData().add(new XYChart.Data("15", 10000));
-        paymentSeries.getData().add(new XYChart.Data("16", 6500));
-        paymentSeries.getData().add(new XYChart.Data("17", 8000));
-        
-        receiptSeries.setName("Receipt");
-        paymentSeries.setName("Payment");
-        purchaseSeries.setName("Purchase");
-        purchaseReturnSeries.setName("Purchase Return");
-        saleSeries.setName("Sale");
-        saleReturnSeries.setName("Sales Return");
-        
-        chartPurchase.getData().addAll(purchaseSeries, purchaseReturnSeries);
-        chartSale.getData().addAll(saleSeries, saleReturnSeries);
-        chartReceipt.getData().addAll(paymentSeries, receiptSeries);    
+        dashboardHomeView = borderPane.getCenter();
+        menus = Arrays.asList(
+                dashboardBtn, addPurchase, purchaseDetail, addPurchaseReturn, purchaseReturnDetail,
+                addSales, salesDetail, addSalesReturn, salesReturnDetail, stockViewBtn
+        );
+        refreshDashboard();
+    }
+
+    public void refreshDashboard() {
+        if (con == null) {
+            return;
+        }
+        try {
+            double[] purchases = fetchTotals("purchases");
+            double[] purchaseReturns = fetchTotals("purchase_returns");
+            double[] sales = fetchTotals("sales");
+            double[] saleReturns = fetchTotals("sale_returns");
+            double stockValuation = fetchStockValuation();
+
+            double netPurchase = purchases[0] - purchaseReturns[0];
+            double netSale = sales[0] - saleReturns[0];
+            double netReceipt = sales[1] - saleReturns[1];
+            double netPayment = purchases[1] - purchaseReturns[1];
+            double netProfit = netSale - netPurchase;
+
+            if (lblTotalPurchase != null) lblTotalPurchase.setText(formatAmount(netPurchase));
+            if (lblTotalSale != null) lblTotalSale.setText(formatAmount(netSale));
+            if (lblTotalReceipt != null) lblTotalReceipt.setText(formatAmount(netReceipt));
+            if (lblTotalPayment != null) lblTotalPayment.setText(formatAmount(netPayment));
+            if (lblNetProfit != null) lblNetProfit.setText(formatAmount(netProfit));
+            if (lblStockValue != null) lblStockValue.setText(formatAmount(stockValuation));
+
+            Map<LocalDate, double[]> dailyPurchase = fetchDailySeries("purchases");
+            Map<LocalDate, double[]> dailyPurchaseRet = fetchDailySeries("purchase_returns");
+            Map<LocalDate, double[]> dailySale = fetchDailySeries("sales");
+            Map<LocalDate, double[]> dailySaleRet = fetchDailySeries("sale_returns");
+
+            TreeSet<LocalDate> allDates = new TreeSet<>();
+            allDates.addAll(dailyPurchase.keySet());
+            allDates.addAll(dailyPurchaseRet.keySet());
+            allDates.addAll(dailySale.keySet());
+            allDates.addAll(dailySaleRet.keySet());
+
+            if (allDates.isEmpty()) {
+                allDates.add(LocalDate.now());
+            }
+
+            DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM");
+
+            XYChart.Series<String, Number> purchaseSeries = new XYChart.Series<>();
+            purchaseSeries.setName("Purchase");
+
+            XYChart.Series<String, Number> purchaseReturnSeries = new XYChart.Series<>();
+            purchaseReturnSeries.setName("Purchase Return");
+
+            XYChart.Series<String, Number> saleSeries = new XYChart.Series<>();
+            saleSeries.setName("Sale");
+
+            XYChart.Series<String, Number> saleReturnSeries = new XYChart.Series<>();
+            saleReturnSeries.setName("Sales Return");
+
+            XYChart.Series<String, Number> receiptSeries = new XYChart.Series<>();
+            receiptSeries.setName("Receipt");
+
+            XYChart.Series<String, Number> paymentSeries = new XYChart.Series<>();
+            paymentSeries.setName("Payment");
+
+            for (LocalDate d : allDates) {
+                String label = d.format(fmt);
+                double pAmt = dailyPurchase.containsKey(d) ? dailyPurchase.get(d)[0] : 0.0;
+                double prAmt = dailyPurchaseRet.containsKey(d) ? dailyPurchaseRet.get(d)[0] : 0.0;
+                double sAmt = dailySale.containsKey(d) ? dailySale.get(d)[0] : 0.0;
+                double srAmt = dailySaleRet.containsKey(d) ? dailySaleRet.get(d)[0] : 0.0;
+
+                double recAmt = (dailySale.containsKey(d) ? dailySale.get(d)[1] : 0.0)
+                        - (dailySaleRet.containsKey(d) ? dailySaleRet.get(d)[1] : 0.0);
+                double payAmt = (dailyPurchase.containsKey(d) ? dailyPurchase.get(d)[1] : 0.0)
+                        - (dailyPurchaseRet.containsKey(d) ? dailyPurchaseRet.get(d)[1] : 0.0);
+
+                purchaseSeries.getData().add(new XYChart.Data<>(label, pAmt));
+                purchaseReturnSeries.getData().add(new XYChart.Data<>(label, prAmt));
+                saleSeries.getData().add(new XYChart.Data<>(label, sAmt));
+                saleReturnSeries.getData().add(new XYChart.Data<>(label, srAmt));
+                receiptSeries.getData().add(new XYChart.Data<>(label, recAmt));
+                paymentSeries.getData().add(new XYChart.Data<>(label, payAmt));
+            }
+
+            chartPurchase.getData().setAll(purchaseSeries, purchaseReturnSeries);
+            chartSale.getData().setAll(saleSeries, saleReturnSeries);
+            chartReceipt.getData().setAll(paymentSeries, receiptSeries);
+        } catch (SQLException ex) {
+            Logger.getLogger(MainPanelController.class.getName()).log(Level.SEVERE, null, ex);
+        }
+    }
+
+    private double[] fetchTotals(String tableName) throws SQLException {
+        String sql = "SELECT NVL(SUM(total_payble_amount), 0) AS total_amt, "
+                + "NVL(SUM(total_paid_amount), 0) AS paid_amt FROM " + tableName;
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return new double[]{rs.getDouble("total_amt"), rs.getDouble("paid_amt")};
+            }
+        }
+        return new double[]{0.0, 0.0};
+    }
+
+    private double fetchStockValuation() throws SQLException {
+        String sql = "SELECT NVL(SUM(NVL(vs.quantity, 0) * NVL(i.purchase_price, 0)), 0) AS stock_val "
+                + "FROM v_stock vs JOIN items i ON vs.item_id = i.item_id WHERE NVL(vs.active, 1) = 1";
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getDouble("stock_val") : 0.0;
+        }
+    }
+
+    private Map<LocalDate, double[]> fetchDailySeries(String tableName) throws SQLException {
+        Map<LocalDate, double[]> map = new LinkedHashMap<>();
+        String sql = "SELECT TRUNC(invoice_date) AS dt, "
+                + "NVL(SUM(total_payble_amount), 0) AS total_amt, "
+                + "NVL(SUM(total_paid_amount), 0) AS paid_amt "
+                + "FROM " + tableName + " "
+                + "WHERE invoice_date IS NOT NULL "
+                + "GROUP BY TRUNC(invoice_date) ORDER BY TRUNC(invoice_date)";
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Date sqlDate = rs.getDate("dt");
+                if (sqlDate != null) {
+                    map.put(sqlDate.toLocalDate(), new double[]{rs.getDouble("total_amt"), rs.getDouble("paid_amt")});
+                }
+            }
+        }
+        return map;
+    }
+
+    private String formatAmount(double value) {
+        if (Math.abs(value) >= 1000.0) {
+            return String.format(Locale.US, "%,.0f", value);
+        }
+        return String.format(Locale.US, "%,.2f", value);
     }
 
     private void changeButtonBackground(ActionEvent e) {
-        Iterator<Button> iteratorMenus = menus.iterator();
-
-        while (iteratorMenus.hasNext()) {
-            Button clickedButton = (Button) e.getSource();
-            Button OtherButton = iteratorMenus.next();
-            if (clickedButton == OtherButton) {
-              clickedButton.setStyle("-fx-text-fill:#f0f0f0;-fx-background-color:#2b2a26;");
+        if (e == null || !(e.getSource() instanceof Button)) {
+            return;
+        }
+        Button clickedButton = (Button) e.getSource();
+        for (Button btn : menus) {
+            if (btn == null) continue;
+            if (clickedButton == btn) {
+                btn.setStyle("-fx-text-fill:#f0f0f0;-fx-background-color:#2b2a26;-fx-font-weight:bold;");
             } else {
-              OtherButton.setStyle("-fx-text-fill:#f0f0f0;-fx-background-color:#404040;");
+                btn.setStyle("-fx-text-fill:#f0f0f0;-fx-background-color:#404040;");
             }
         }
-
     }
 
     @FXML
     private void clear() {
-        borderPane.setCenter(null);
+        borderPane.setCenter(dashboardHomeView);
+        refreshDashboard();
+    }
+
+    @FXML
+    private void loadDashboardView(ActionEvent e) {
+        borderPane.setCenter(dashboardHomeView);
+        refreshDashboard();
+        changeButtonBackground(e);
+    }
+
+    @FXML
+    private void loadStockView(ActionEvent e) {
+        loadFXML("StockView");
+        changeButtonBackground(e);
+    }
+
+    @FXML
+    private void logout(ActionEvent e) {
+        try {
+            Parent root = FXMLLoader.load(getClass().getResource("/view/LoginView.fxml"));
+            Stage stage = (Stage) borderPane.getScene().getWindow();
+            stage.setScene(new Scene(root));
+            stage.centerOnScreen();
+        } catch (IOException ex) {
+            Logger.getLogger(MainPanelController.class.getName()).log(Level.SEVERE, null, ex);
+        }
     }
 
     @FXML
     private void loadFXML(String fileName) {
-
         String path = "/view/" + fileName + ".fxml";
-
-        System.out.println("[ERP] Loading: " + path);
-
         URL resource = getClass().getResource(path);
-
         if (resource == null) {
-
-            System.err.println("[ERP] Missing resource: " + path);
-
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
             alert.setTitle("ERP");
             alert.setHeaderText("Module non intégré");
             alert.setContentText("Fichier manquant : " + path);
             alert.showAndWait();
-
             return;
         }
-
         try {
-
             FXMLLoader loader = new FXMLLoader(resource);
             Parent parent = loader.load();
-
             borderPane.setCenter(parent);
-
-            System.out.println("[ERP] Module loaded: " + fileName);
-
         } catch (Exception ex) {
-
             ex.printStackTrace();
-
             Throwable cause = ex;
-
             while (cause.getCause() != null) {
                 cause = cause.getCause();
             }
-
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("ERP - Erreur");
             alert.setHeaderText("Erreur de chargement : " + fileName);

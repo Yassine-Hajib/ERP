@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox spacing="12.0" style="-fx-background-color: #f4f4f4;" xmlns="http://javafx.com/javafx/25" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.StockController">
+   <padding>
+      <Insets bottom="16.0" left="16.0" right="16.0" top="16.0" />
+   </padding>
+   <children>
+      <HBox alignment="CENTER_LEFT" spacing="12.0">
+         <children>
+            <Label text="État du Stock Temps Réel (V_STOCK)" textFill="#2b2a26">
+               <font>
+                  <Font name="System Bold" size="20.0" />
+               </font>
+            </Label>
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblTotalItems" style="-fx-background-color: #404040; -fx-text-fill: white; -fx-padding: 6 12; -fx-background-radius: 4;" text="Articles : 0">
+               <font>
+                  <Font name="System Bold" size="13.0" />
+               </font>
+            </Label>
+            <Label fx:id="lblLowStockCount" style="-fx-background-color: #c0392b; -fx-text-fill: white; -fx-padding: 6 12; -fx-background-radius: 4;" text="Alertes stock : 0">
+               <font>
+                  <Font name="System Bold" size="13.0" />
+               </font>
+            </Label>
+            <Label fx:id="lblTotalValuation" style="-fx-background-color: #27ae60; -fx-text-fill: white; -fx-padding: 6 12; -fx-background-radius: 4;" text="Valeur Stock : 0.00 MAD">
+               <font>
+                  <Font name="System Bold" size="13.0" />
+               </font>
+            </Label>
+         </children>
+      </HBox>
+      <HBox alignment="CENTER_LEFT" spacing="10.0">
+         <children>
+            <TextField fx:id="textFieldSearch" onKeyReleased="#filterStock" prefWidth="320.0" promptText="Rechercher par code ou désignation..." />
+            <CheckBox fx:id="checkLowStockOnly" onAction="#filterStock" text="Afficher uniquement rupture / stock faible (≤ 5)" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button onAction="#loadStockData" style="-fx-background-color: #2b2a26; -fx-text-fill: white;" text="Actualiser" />
+         </children>
+      </HBox>
+      <TableView fx:id="tableViewStock" VBox.vgrow="ALWAYS" />
+   </children>
+</VBox>

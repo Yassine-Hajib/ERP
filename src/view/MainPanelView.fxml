@@ -17,7 +17,8 @@
    <left>
       <VBox prefHeight="601.0" prefWidth="160.0" style="-fx-background-color: #404040;" BorderPane.alignment="CENTER">
          <children>
-            <Button fx:id="addPurchase" mnemonicParsing="false" onAction="#loadAddPurchaseView" prefHeight="30.0" prefWidth="189.0" style="-fx-text-fill: #f0f0f0;" styleClass="bt" stylesheets="@mainpanel.css" text="Add Purchase" textAlignment="JUSTIFY">
+            <Button fx:id="dashboardBtn" mnemonicParsing="false" onAction="#loadDashboardView" prefHeight="30.0" prefWidth="189.0" style="-fx-text-fill: #f0f0f0; -fx-font-weight: bold;" styleClass="bt" stylesheets="@mainpanel.css" text="Dashboard" textAlignment="JUSTIFY" />
+                        <Button fx:id="addPurchase" mnemonicParsing="false" onAction="#loadAddPurchaseView" prefHeight="30.0" prefWidth="189.0" style="-fx-text-fill: #f0f0f0;" styleClass="bt" stylesheets="@mainpanel.css" text="Add Purchase" textAlignment="JUSTIFY">
                <VBox.margin>
                   <Insets top="10.0" />
                </VBox.margin>
@@ -60,7 +61,8 @@
                   <Font name="System Bold" size="12.0" />
                </font>
             </Button>
-            <Button fx:id="button1" mnemonicParsing="false" prefHeight="30.0" prefWidth="175.0" style="-fx-text-fill: #f0f0f0;" styleClass="bt" stylesheets="@mainpanel.css" text="Inventory Transfer" textAlignment="JUSTIFY">
+            <Button fx:id="stockViewBtn" mnemonicParsing="false" onAction="#loadStockView" prefHeight="30.0" prefWidth="175.0" style="-fx-text-fill: #f0f0f0; -fx-font-weight: bold;" styleClass="bt" stylesheets="@mainpanel.css" text="Real-Time Stock" textAlignment="JUSTIFY" />
+                        <Button fx:id="button1" mnemonicParsing="false" prefHeight="30.0" prefWidth="175.0" style="-fx-text-fill: #f0f0f0;" styleClass="bt" stylesheets="@mainpanel.css" text="Inventory Transfer" textAlignment="JUSTIFY">
                <font>
                   <Font name="System Bold" size="12.0" />
                </font>
@@ -116,7 +118,7 @@
    <top>
       <HBox alignment="CENTER_RIGHT" prefHeight="39.0" prefWidth="1360.0" style="-fx-background-color: #2b2a26;" BorderPane.alignment="CENTER">
          <children>
-            <Button fx:id="journalDetail1" mnemonicParsing="false" prefHeight="18.0" prefWidth="74.0" style="-fx-text-fill: #f0f0f0;" styleClass="bt" stylesheets="@mainpanel.css" text="Log Out" textAlignment="JUSTIFY">
+            <Button fx:id="journalDetail1" mnemonicParsing="false" onAction="#logout" prefHeight="18.0" prefWidth="74.0" style="-fx-text-fill: #f0f0f0;" styleClass="bt" stylesheets="@mainpanel.css" text="Log Out" textAlignment="JUSTIFY">
                <font>
                   <Font name="System Bold" size="12.0" />
                </font>
@@ -140,9 +142,9 @@
                   <AnchorPane prefHeight="129.0" prefWidth="208.0">
                      <children>
                         <Label layoutX="19.0" layoutY="15.0" prefHeight="96.0" prefWidth="176.0" style="-fx-background-color: #404040;" />
-                        <Label contentDisplay="CENTER" layoutX="47.0" layoutY="15.0" prefHeight="58.0" prefWidth="144.0" text="12,000$" textFill="WHITE">
+                        <Label contentDisplay="CENTER" fx:id="lblTotalPurchase" alignment="CENTER" layoutX="12.0" layoutY="15.0" prefHeight="58.0" prefWidth="160.0" text="0" textFill="WHITE">
                            <font>
-                              <Font name="System Bold" size="31.0" />
+                              <Font name="System Bold" size="24.0" />
                            </font>
                         </Label>
                         <Label contentDisplay="CENTER" layoutX="57.0" layoutY="47.0" prefHeight="58.0" prefWidth="103.0" text="Purchase" textFill="WHITE">
@@ -155,9 +157,9 @@
                   <AnchorPane prefHeight="129.0" prefWidth="190.0">
                      <children>
                         <Label layoutX="4.0" layoutY="15.0" prefHeight="96.0" prefWidth="176.0" style="-fx-background-color: #404040;" />
-                        <Label contentDisplay="CENTER" layoutX="44.0" layoutY="15.0" prefHeight="58.0" prefWidth="108.0" text="7,224$" textFill="WHITE">
+                        <Label contentDisplay="CENTER" fx:id="lblTotalSale" alignment="CENTER" layoutX="12.0" layoutY="15.0" prefHeight="58.0" prefWidth="160.0" text="0" textFill="WHITE">
                            <font>
-                              <Font name="System Bold" size="31.0" />
+                              <Font name="System Bold" size="24.0" />
                            </font>
                         </Label>
                         <Label contentDisplay="CENTER" layoutX="73.0" layoutY="46.0" prefHeight="58.0" prefWidth="50.0" text="Sale" textFill="WHITE">
@@ -170,9 +172,9 @@
                   <AnchorPane prefHeight="129.0" prefWidth="190.0">
                      <children>
                         <Label layoutX="4.0" layoutY="15.0" prefHeight="96.0" prefWidth="176.0" style="-fx-background-color: #404040;" />
-                        <Label contentDisplay="CENTER" layoutX="46.0" layoutY="15.0" prefHeight="58.0" prefWidth="109.0" text="5,000$" textFill="WHITE">
+                        <Label contentDisplay="CENTER" fx:id="lblTotalReceipt" alignment="CENTER" layoutX="12.0" layoutY="15.0" prefHeight="58.0" prefWidth="160.0" text="0" textFill="WHITE">
                            <font>
-                              <Font name="System Bold" size="31.0" />
+                              <Font name="System Bold" size="24.0" />
                            </font>
                         </Label>
                         <Label contentDisplay="CENTER" layoutX="54.0" layoutY="46.0" prefHeight="58.0" prefWidth="103.0" text="Receipt" textFill="WHITE">
@@ -185,9 +187,9 @@
                   <AnchorPane prefHeight="129.0" prefWidth="190.0">
                      <children>
                         <Label layoutX="4.0" layoutY="15.0" prefHeight="96.0" prefWidth="176.0" style="-fx-background-color: #404040;" />
-                        <Label contentDisplay="CENTER" layoutX="45.0" layoutY="15.0" prefHeight="58.0" prefWidth="106.0" text="8,000$" textFill="WHITE">
+                        <Label contentDisplay="CENTER" fx:id="lblTotalPayment" alignment="CENTER" layoutX="12.0" layoutY="15.0" prefHeight="58.0" prefWidth="160.0" text="0" textFill="WHITE">
                            <font>
-                              <Font name="System Bold" size="31.0" />
+                              <Font name="System Bold" size="24.0" />
                            </font>
                         </Label>
                         <Label contentDisplay="CENTER" layoutX="48.0" layoutY="46.0" prefHeight="58.0" prefWidth="103.0" text="Payment" textFill="WHITE">
@@ -200,9 +202,9 @@
                   <AnchorPane prefHeight="129.0" prefWidth="190.0">
                      <children>
                         <Label layoutX="4.0" layoutY="15.0" prefHeight="96.0" prefWidth="176.0" style="-fx-background-color: #404040;" />
-                        <Label contentDisplay="CENTER" layoutX="48.0" layoutY="15.0" prefHeight="58.0" prefWidth="111.0" text="1,200$" textFill="WHITE">
+                        <Label contentDisplay="CENTER" fx:id="lblNetProfit" alignment="CENTER" layoutX="12.0" layoutY="15.0" prefHeight="58.0" prefWidth="160.0" text="0" textFill="WHITE">
                            <font>
-                              <Font name="System Bold" size="31.0" />
+                              <Font name="System Bold" size="24.0" />
                            </font>
                         </Label>
                         <Label contentDisplay="CENTER" layoutX="47.0" layoutY="44.0" prefHeight="58.0" prefWidth="119.0" text="Net Profit" textFill="WHITE">
@@ -215,12 +217,12 @@
                   <AnchorPane prefHeight="129.0" prefWidth="190.0">
                      <children>
                         <Label layoutX="4.0" layoutY="15.0" prefHeight="96.0" prefWidth="176.0" style="-fx-background-color: #404040;" />
-                        <Label contentDisplay="CENTER" layoutX="65.0" layoutY="15.0" prefHeight="58.0" prefWidth="60.0" text="82$" textFill="WHITE">
+                        <Label contentDisplay="CENTER" fx:id="lblStockValue" alignment="CENTER" layoutX="12.0" layoutY="15.0" prefHeight="58.0" prefWidth="160.0" text="0" textFill="WHITE">
                            <font>
-                              <Font name="System Bold" size="31.0" />
+                              <Font name="System Bold" size="24.0" />
                            </font>
                         </Label>
-                        <Label contentDisplay="CENTER" layoutX="41.0" layoutY="46.0" prefHeight="58.0" prefWidth="103.0" text="Expenses" textFill="WHITE">
+                        <Label contentDisplay="CENTER" alignment="CENTER" layoutX="12.0" layoutY="46.0" prefHeight="58.0" prefWidth="160.0" text="Stock Value" textFill="WHITE">
                            <font>
                               <Font size="23.0" />
                            </font>
