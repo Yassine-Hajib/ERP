@@ -1,320 +1,122 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package controller;
 
 import java.io.IOException;
 import java.net.URL;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Iterator;
 import java.util.List;
 import java.util.ResourceBundle;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import java.util.logging.*;
+import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
-import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.fxml.Initializable;
+import javafx.fxml.*;
 import javafx.scene.Parent;
-import javafx.scene.chart.AreaChart;
-import javafx.scene.chart.LineChart;
-import javafx.scene.chart.XYChart;
-import javafx.scene.control.Button;
-import javafx.scene.layout.Background;
+import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
+import model.User;
+import navigation.SceneRouter;
+import security.Permission;
+import security.SessionManager;
 
-import java.util.Objects;
-import javafx.scene.control.Alert;
-
-/**
- * FXML Controller class
- */
+/** Application shell: screen navigation only; business controllers stay independent. */
 public class MainPanelController implements Initializable {
-
-    @FXML
-    private BorderPane borderPane;
-
-    @FXML
-    private Button addPurchase, purchaseDetail, addPurchaseReturn, purchaseReturnDetail, addSales, salesDetail, addSalesReturn, salesReturnDetail;
-    
+    @FXML private BorderPane borderPane;
+    @FXML private Label sessionLabel, pageLabel;
+    @FXML private Button dashboard, addPurchase, purchaseDetail, addPurchaseReturn, purchaseReturnDetail,
+            addSales, salesDetail, addSalesReturn, salesReturnDetail, products, stock, users, profile, logoutButton;
     private List<Button> menus;
-    
-    @FXML
-    private AreaChart<?, ?> chartPurchase;
+    private static final Logger LOG=Logger.getLogger(MainPanelController.class.getName());
+    private static final PseudoClass SELECTED=PseudoClass.getPseudoClass("selected");
 
-    @FXML
-    private AreaChart<?, ?> chartSale;
-    
-    @FXML
-    private LineChart<?, ?> chartReceipt;
-
-    /**
-     * Initializes the controller class.
-     */
-    @Override
-    public void initialize(URL url, ResourceBundle rb) {
-        menus = Arrays.asList(addPurchase, purchaseDetail, addPurchaseReturn, purchaseReturnDetail, addSales,
-                salesDetail, addSalesReturn, salesReturnDetail);
-        XYChart.Series purchaseSeries= new XYChart.Series();
-        
-        purchaseSeries.getData().add(new XYChart.Data("1", 8000));
-        purchaseSeries.getData().add(new XYChart.Data("2", 7500));
-        purchaseSeries.getData().add(new XYChart.Data("3", 9500));
-        purchaseSeries.getData().add(new XYChart.Data("5", 3600));
-        purchaseSeries.getData().add(new XYChart.Data("6", 4000));
-        purchaseSeries.getData().add(new XYChart.Data("7", 9800));
-        purchaseSeries.getData().add(new XYChart.Data("8", 12000));
-        purchaseSeries.getData().add(new XYChart.Data("9", 5000));
-        purchaseSeries.getData().add(new XYChart.Data("10", 6000));
-        purchaseSeries.getData().add(new XYChart.Data("11", 6500));
-        purchaseSeries.getData().add(new XYChart.Data("12", 8000));
-        purchaseSeries.getData().add(new XYChart.Data("13", 9000));
-        purchaseSeries.getData().add(new XYChart.Data("14", 10000));
-        purchaseSeries.getData().add(new XYChart.Data("15", 7800));
-        purchaseSeries.getData().add(new XYChart.Data("16", 14500));
-        purchaseSeries.getData().add(new XYChart.Data("17", 12000));
-        
-        XYChart.Series purchaseReturnSeries= new XYChart.Series();
-        
-        purchaseReturnSeries.getData().add(new XYChart.Data("1", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("2", 100));
-        purchaseReturnSeries.getData().add(new XYChart.Data("3", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("5", 80));
-        purchaseReturnSeries.getData().add(new XYChart.Data("6", 110));
-        purchaseReturnSeries.getData().add(new XYChart.Data("7", 75));
-        purchaseReturnSeries.getData().add(new XYChart.Data("8", 1000));
-        purchaseReturnSeries.getData().add(new XYChart.Data("9", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("10", 200));
-        purchaseReturnSeries.getData().add(new XYChart.Data("11", 95));
-        purchaseReturnSeries.getData().add(new XYChart.Data("12", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("13", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("14", 0));
-        purchaseReturnSeries.getData().add(new XYChart.Data("15", 100));
-        purchaseReturnSeries.getData().add(new XYChart.Data("16", 90));
-        purchaseReturnSeries.getData().add(new XYChart.Data("17", 0));
-        
-        XYChart.Series saleSeries = new XYChart.Series();
-        
-        saleSeries.getData().add(new XYChart.Data("1", 12544));
-        saleSeries.getData().add(new XYChart.Data("2", 10544));
-        saleSeries.getData().add(new XYChart.Data("3", 9544));
-        saleSeries.getData().add(new XYChart.Data("5", 5857));
-        saleSeries.getData().add(new XYChart.Data("6", 6200));
-        saleSeries.getData().add(new XYChart.Data("7", 8565));
-        saleSeries.getData().add(new XYChart.Data("8", 13000));
-        saleSeries.getData().add(new XYChart.Data("9", 9832));
-        saleSeries.getData().add(new XYChart.Data("10", 6555));
-        saleSeries.getData().add(new XYChart.Data("11", 8928));
-        saleSeries.getData().add(new XYChart.Data("12", 6233));
-        saleSeries.getData().add(new XYChart.Data("13", 7021));
-        saleSeries.getData().add(new XYChart.Data("14", 8936));
-        saleSeries.getData().add(new XYChart.Data("15", 7895));
-        saleSeries.getData().add(new XYChart.Data("16", 8954));
-        saleSeries.getData().add(new XYChart.Data("17", 7224));
-        
-        XYChart.Series saleReturnSeries = new XYChart.Series();
-        
-        saleReturnSeries.getData().add(new XYChart.Data("1", 800));
-        saleReturnSeries.getData().add(new XYChart.Data("2", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("3", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("5", 752));
-        saleReturnSeries.getData().add(new XYChart.Data("6", 42));
-        saleReturnSeries.getData().add(new XYChart.Data("7", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("8", 22));
-        saleReturnSeries.getData().add(new XYChart.Data("9", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("10", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("11", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("12", 118));
-        saleReturnSeries.getData().add(new XYChart.Data("13", 72));
-        saleReturnSeries.getData().add(new XYChart.Data("14", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("15", 0));
-        saleReturnSeries.getData().add(new XYChart.Data("16", 8));
-        saleReturnSeries.getData().add(new XYChart.Data("17", 2));
-        
-        XYChart.Series receiptSeries = new XYChart.Series();
-        
-        receiptSeries.getData().add(new XYChart.Data("1", 12000));
-        receiptSeries.getData().add(new XYChart.Data("2", 10000));
-        receiptSeries.getData().add(new XYChart.Data("3", 9000));
-        receiptSeries.getData().add(new XYChart.Data("5", 15000));
-        receiptSeries.getData().add(new XYChart.Data("6", 6200));
-        receiptSeries.getData().add(new XYChart.Data("7", 8000));
-        receiptSeries.getData().add(new XYChart.Data("8", 12000));
-        receiptSeries.getData().add(new XYChart.Data("9", 9000));
-        receiptSeries.getData().add(new XYChart.Data("10", 6555));
-        receiptSeries.getData().add(new XYChart.Data("11", 8000));
-        receiptSeries.getData().add(new XYChart.Data("12", 4000));
-        receiptSeries.getData().add(new XYChart.Data("13", 8950));
-        receiptSeries.getData().add(new XYChart.Data("14", 7000));
-        receiptSeries.getData().add(new XYChart.Data("15", 12000));
-        receiptSeries.getData().add(new XYChart.Data("16", 8500));
-        receiptSeries.getData().add(new XYChart.Data("17", 5000));
-        
-        XYChart.Series paymentSeries = new XYChart.Series();
-        
-        paymentSeries.getData().add(new XYChart.Data("1", 6000));
-        paymentSeries.getData().add(new XYChart.Data("2", 5000));
-        paymentSeries.getData().add(new XYChart.Data("3", 8000));
-        paymentSeries.getData().add(new XYChart.Data("5", 12000));
-        paymentSeries.getData().add(new XYChart.Data("6", 6000));
-        paymentSeries.getData().add(new XYChart.Data("7", 10000));
-        paymentSeries.getData().add(new XYChart.Data("8", 10000));
-        paymentSeries.getData().add(new XYChart.Data("9", 8000));
-        paymentSeries.getData().add(new XYChart.Data("10", 5000));
-        paymentSeries.getData().add(new XYChart.Data("11", 7000));
-        paymentSeries.getData().add(new XYChart.Data("12", 6000));
-        paymentSeries.getData().add(new XYChart.Data("13", 8000));
-        paymentSeries.getData().add(new XYChart.Data("14", 6500));
-        paymentSeries.getData().add(new XYChart.Data("15", 10000));
-        paymentSeries.getData().add(new XYChart.Data("16", 6500));
-        paymentSeries.getData().add(new XYChart.Data("17", 8000));
-        
-        receiptSeries.setName("Receipt");
-        paymentSeries.setName("Payment");
-        purchaseSeries.setName("Purchase");
-        purchaseReturnSeries.setName("Purchase Return");
-        saleSeries.setName("Sale");
-        saleReturnSeries.setName("Sales Return");
-        
-        chartPurchase.getData().addAll(purchaseSeries, purchaseReturnSeries);
-        chartSale.getData().addAll(saleSeries, saleReturnSeries);
-        chartReceipt.getData().addAll(paymentSeries, receiptSeries);    
+    @Override public void initialize(URL url, ResourceBundle rb) {
+        menus=List.of(dashboard,addPurchase,purchaseDetail,addPurchaseReturn,purchaseReturnDetail,addSales,
+                salesDetail,addSalesReturn,salesReturnDetail,products,stock,users,profile);
+        User user=SessionManager.requireAuthenticated();
+        sessionLabel.setText(user.username()+"  ·  "+user.role().name());
+        for(Button b:List.of(addPurchase,purchaseDetail,addPurchaseReturn,purchaseReturnDetail))
+            b.setDisable(!SessionManager.hasPermission(Permission.PURCHASES));
+        for(Button b:List.of(addSales,salesDetail,addSalesReturn,salesReturnDetail))
+            b.setDisable(!SessionManager.hasPermission(Permission.SALES));
+        products.setDisable(!SessionManager.hasPermission(Permission.PRODUCTS));
+        stock.setDisable(!SessionManager.hasPermission(Permission.STOCK)||getClass().getResource("/view/StockView.fxml")==null);
+        users.setVisible(SessionManager.hasPermission(Permission.MANAGE_USERS));users.setManaged(users.isVisible());
+        open("DashboardView",dashboard);
     }
 
-    private void changeButtonBackground(ActionEvent e) {
-        Iterator<Button> iteratorMenus = menus.iterator();
+    private boolean allowed(String view) {
+        if (!SessionManager.isAuthenticated() || view==null) return false;
+        return switch(view) {
+            case "DashboardView","ProfileView" -> true;
+            case "AddPurchaseView","ListPurchaseView","EditPurchaseView","AddPurchaseReturnView",
+                 "ListPurchaseReturnView","EditPurchaseReturnView" -> SessionManager.hasPermission(Permission.PURCHASES);
+            case "AddSalesView","ListSalesView","EditSalesView","AddSalesReturnView",
+                 "ListSalesReturnView","EditSalesReturnView" -> SessionManager.hasPermission(Permission.SALES);
+            case "ProductView" -> SessionManager.hasPermission(Permission.PRODUCTS);
+            case "StockView" -> SessionManager.hasPermission(Permission.STOCK);
+            case "UsersView" -> SessionManager.hasPermission(Permission.MANAGE_USERS);
+            default -> false;
+        };
+    }
 
-        while (iteratorMenus.hasNext()) {
-            Button clickedButton = (Button) e.getSource();
-            Button OtherButton = iteratorMenus.next();
-            if (clickedButton == OtherButton) {
-              clickedButton.setStyle("-fx-text-fill:#f0f0f0;-fx-background-color:#2b2a26;");
-            } else {
-              OtherButton.setStyle("-fx-text-fill:#f0f0f0;-fx-background-color:#404040;");
-            }
+    private void open(String view, Button selected) {
+        if (!allowed(view)) {
+            new Alert(Alert.AlertType.WARNING,"Votre rôle ne permet pas cet accès.").showAndWait();return;
         }
-
-    }
-
-    @FXML
-    private void clear() {
-        borderPane.setCenter(null);
-    }
-
-    @FXML
-    private void loadFXML(String fileName) {
-
-        String path = "/view/" + fileName + ".fxml";
-
-        System.out.println("[ERP] Loading: " + path);
-
-        URL resource = getClass().getResource(path);
-
-        if (resource == null) {
-
-            System.err.println("[ERP] Missing resource: " + path);
-
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("ERP");
-            alert.setHeaderText("Module non intégré");
-            alert.setContentText("Fichier manquant : " + path);
-            alert.showAndWait();
-
+        try {
+            new service.UserManagementService().validateSession();
+        } catch (SecurityException ex) {
+            Label expired=new Label("Session invalide. Déconnectez-vous puis reconnectez-vous.");
+            expired.setWrapText(true); borderPane.setCenter(expired);
+            for(Button menu:menus)menu.setDisable(true);
+            SessionManager.clear(); pageLabel.setText("Session expirée");
+            return;
+        } catch (java.sql.SQLException ex) {
+            LOG.log(Level.WARNING,"Session validation failed",ex);
+            Label unavailable=new Label("Vérification de session impossible. Relancez Oracle puis réessayez.");
+            unavailable.setWrapText(true);borderPane.setCenter(unavailable);
             return;
         }
-
+        URL url=getClass().getResource("/view/"+view+".fxml");
+        if(url==null) {
+            new Alert(Alert.AlertType.INFORMATION,"Module non intégré : "+view).showAndWait();return;
+        }
         try {
-
-            FXMLLoader loader = new FXMLLoader(resource);
-            Parent parent = loader.load();
-
+            Parent parent=FXMLLoader.load(url);
             borderPane.setCenter(parent);
-
-            System.out.println("[ERP] Module loaded: " + fileName);
-
-        } catch (Exception ex) {
-
-            ex.printStackTrace();
-
-            Throwable cause = ex;
-
-            while (cause.getCause() != null) {
-                cause = cause.getCause();
-            }
-
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("ERP - Erreur");
-            alert.setHeaderText("Erreur de chargement : " + fileName);
-            alert.setContentText(cause.toString());
-            alert.showAndWait();
+            for(Button menu:menus)menu.pseudoClassStateChanged(SELECTED,menu==selected);
+            pageLabel.setText(selected.getText());
+            System.out.println("[ERP] Module loaded: "+view);
+        } catch(Exception ex) {
+            LOG.log(Level.SEVERE,"Module load failed: "+view,ex);
+            // MainPanel may be loading before a Stage is visible. Avoid nested dialog in initial layout.
+            Label error=new Label("Impossible de charger "+view+". Vérifiez le journal de l'application.");
+            error.setWrapText(true);borderPane.setCenter(error);
+            pageLabel.setText("Erreur");
         }
     }
 
-    @FXML
-    private void close() {
-        Stage stage = (Stage) borderPane.getScene().getWindow();
-        stage.close();
-    }
-
-    @FXML
-    private void loadAddSalesView(ActionEvent e) {
-        loadFXML("AddSalesView");
-        changeButtonBackground(e);
-    }
-
-    @FXML
-    private void loadListSalesView(ActionEvent e) {
-        loadFXML("ListSalesView");
-        changeButtonBackground(e);
-    }
-
-    @FXML
-    private void loadAddSalesReturnView(ActionEvent e) {
-        loadFXML("AddSalesReturnView");
-        changeButtonBackground(e);
-    }
-
-    @FXML
-    private void loadListSalesReturnView(ActionEvent e) {
-        loadFXML("ListSalesReturnView");
-        changeButtonBackground(e);
-    }
-
-    @FXML
-    private void loadAddPurchaseView(ActionEvent e) {
-        loadFXML("AddPurchaseView");
-        changeButtonBackground(e);
-    }
-
-    @FXML
-    private void loadListPurchaseView(ActionEvent e) {
-        loadFXML("ListPurchaseView");
-        changeButtonBackground(e);
-    }
-
-    @FXML
-    private void loadAddPurchaseReturnView(ActionEvent e) {
-        loadFXML("AddPurchaseReturnView");
-        changeButtonBackground(e);
-    }
-
-    @FXML
-    private void loadListPurchaseReturnView(ActionEvent e) {
-        loadFXML("ListPurchaseReturnView");
-        changeButtonBackground(e);
-    }
-
-    public void loadEditSalesView(ActionEvent e) {
-        loadFXML("ListSalesView");
-        changeButtonBackground(e);
-    }
-
-    public void loadEditPurchaseView(ActionEvent e) {
-        loadFXML("ListPurchaseView");
-        changeButtonBackground(e);
+    @FXML private void loadDashboardView(ActionEvent e){open("DashboardView",dashboard);}
+    @FXML private void loadUsersView(ActionEvent e){open("UsersView",users);}
+    @FXML private void loadProfileView(ActionEvent e){open("ProfileView",profile);}
+    @FXML private void loadProductView(ActionEvent e){open("ProductView",products);}
+    @FXML private void loadStockView(ActionEvent e){open("StockView",stock);}
+    @FXML private void loadAddSalesView(ActionEvent e){open("AddSalesView",addSales);}
+    @FXML private void loadListSalesView(ActionEvent e){open("ListSalesView",salesDetail);}
+    @FXML private void loadAddSalesReturnView(ActionEvent e){open("AddSalesReturnView",addSalesReturn);}
+    @FXML private void loadListSalesReturnView(ActionEvent e){open("ListSalesReturnView",salesReturnDetail);}
+    @FXML private void loadAddPurchaseView(ActionEvent e){open("AddPurchaseView",addPurchase);}
+    @FXML private void loadListPurchaseView(ActionEvent e){open("ListPurchaseView",purchaseDetail);}
+    @FXML private void loadAddPurchaseReturnView(ActionEvent e){open("AddPurchaseReturnView",addPurchaseReturn);}
+    @FXML private void loadListPurchaseReturnView(ActionEvent e){open("ListPurchaseReturnView",purchaseReturnDetail);}
+    public void loadEditSalesView(ActionEvent e){open("ListSalesView",salesDetail);}
+    public void loadEditPurchaseView(ActionEvent e){open("ListPurchaseView",purchaseDetail);}
+    @FXML private void clear(){borderPane.setCenter(null);}
+    @FXML private void close(){SessionManager.clear();((Stage)borderPane.getScene().getWindow()).close();}
+    @FXML private void logout(ActionEvent e){
+        Stage stage=(Stage)borderPane.getScene().getWindow();
+        Alert confirmation=new Alert(Alert.AlertType.CONFIRMATION,"Les modifications non enregistrées seront perdues.",ButtonType.OK,ButtonType.CANCEL);
+        confirmation.initOwner(stage);confirmation.setTitle("ERP — Déconnexion");confirmation.setHeaderText("Se déconnecter ?");
+        if(confirmation.showAndWait().orElse(ButtonType.CANCEL)!=ButtonType.OK)return;
+        SessionManager.clear();
+        try{SceneRouter.showLogin(stage);}catch(IOException|RuntimeException ex){LOG.log(Level.SEVERE,"Logout navigation failed",ex);stage.close();}
     }
 }

@@ -19,3 +19,6 @@ Thumbs.db
 old/
 lib/
 db.properties
+
+database/import_sys.sql
+database/preview_sys.sql

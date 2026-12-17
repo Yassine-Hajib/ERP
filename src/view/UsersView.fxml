@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1" spacing="16" styleClass="workspace" stylesheets="@erp-theme.css" fx:controller="controller.UsersController" minWidth="0" minHeight="0" xmlns="http://javafx.com/javafx/25.0.2">
+    <padding>
+        <Insets top="24" right="24" bottom="24" left="24" />
+    </padding>
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <VBox HBox.hgrow="ALWAYS" spacing="4">
+            <Label text="Utilisateurs" styleClass="page-title" />
+            <Label text="Administration des accès à l'ERP" styleClass="muted" />
+        </VBox>
+        <Button text="Actualiser" onAction="#refresh" />
+        <Button text="+ Créer un compte" styleClass="primary" onAction="#create" />
+    </HBox>
+    <TextField fx:id="search" promptText="Rechercher par identifiant, rôle ou état" />
+    <TableView fx:id="table" VBox.vgrow="ALWAYS" minHeight="145">
+        <placeholder>
+            <Label text="Aucun compte à afficher" />
+        </placeholder>
+    </TableView>
+    <VBox styleClass="panel" spacing="12">
+        <Label fx:id="selection" styleClass="section-title" />
+        <FlowPane hgap="10" vgap="8">
+            <Button fx:id="roleButton" text="Modifier le rôle" onAction="#changeRole" />
+            <Button fx:id="activeButton" text="Désactiver" onAction="#toggleActive" />
+            <Button fx:id="unlockButton" text="Déverrouiller" onAction="#unlock" />
+            <Button fx:id="resetButton" text="Réinitialiser le mot de passe" onAction="#reset" />
+        </FlowPane>
+        <Label text="ADMIN : tous les modules • CASHIER : ventes • STOCK : achats, produits et stock" wrapText="true" styleClass="muted" />
+        <Label fx:id="status" wrapText="true" styleClass="muted" />
+    </VBox>
+</VBox>

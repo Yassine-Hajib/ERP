@@ -1,0 +1,66 @@
+.login-shell {
+    -fx-font-family: "Segoe UI";
+    -fx-background-color: #ffffff;
+}
+.brand-panel {
+    -fx-background-color: #142737;
+}
+.brand-name {
+    -fx-text-fill: white;
+    -fx-font-size: 54px;
+    -fx-font-weight: bold;
+}
+.brand-subtitle {
+    -fx-text-fill: #e2edf1;
+    -fx-font-size: 24px;
+}
+.brand-modules {
+    -fx-text-fill: #bed0d9;
+    -fx-font-size: 13px;
+}
+.login-form {
+    -fx-background-color: #ffffff;
+}
+.login-title {
+    -fx-text-fill: #172b3b;
+    -fx-font-size: 31px;
+    -fx-font-weight: bold;
+}
+.login-hint {
+    -fx-text-fill: #566775;
+    -fx-font-size: 14px;
+}
+.field-label {
+    -fx-text-fill: #263c4c;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+.login-form .text-field {
+    -fx-background-color: #f8fafc;
+    -fx-border-color: #cbd5df;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 9 11;
+    -fx-font-size: 14px;
+}
+.login-form .text-field:focused {
+    -fx-border-color: #23705c;
+    -fx-border-width: 1.5px;
+}
+.login-button {
+    -fx-background-color: #16644f;
+    -fx-background-radius: 6;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.login-button:hover { -fx-background-color: #0d5140; }
+.login-button:disabled { -fx-opacity: 0.65; }
+.login-error {
+    -fx-background-color: #fff0f0;
+    -fx-background-radius: 5;
+    -fx-text-fill: #9c2626;
+    -fx-padding: 8;
+    -fx-font-size: 12px;
+}

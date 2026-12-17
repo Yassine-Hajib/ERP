@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<ScrollPane xmlns:fx="http://javafx.com/fxml/1" fitToWidth="true" hbarPolicy="NEVER" styleClass="analytics-scroll" stylesheets="@erp-theme.css" fx:controller="controller.DashboardController" minWidth="0" minHeight="0" xmlns="http://javafx.com/javafx/25.0.2">
+    <content>
+        <VBox spacing="16" styleClass="workspace">
+            <padding>
+                <Insets top="24" right="24" bottom="24" left="24" />
+            </padding>
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Tableau de bord" styleClass="page-title" />
+                    <Label text="Pilotage commercial • données Oracle" styleClass="muted" />
+                </VBox>
+                <Button fx:id="exportButton" text="Exporter CSV" onAction="#exportCsv" disable="true" />
+                <Button text="Actualiser" styleClass="primary" onAction="#refresh" />
+            </HBox>
+            <FlowPane hgap="12" vgap="10" styleClass="panel" alignment="CENTER_LEFT">
+                <VBox spacing="4">
+                    <Label text="Période" styleClass="muted" />
+                    <ComboBox fx:id="period" prefWidth="170" onAction="#setPeriod" />
+                </VBox>
+                <VBox spacing="4">
+                    <Label text="Du" styleClass="muted" />
+                    <DatePicker fx:id="from" prefWidth="145" onAction="#changed" />
+                </VBox>
+                <VBox spacing="4">
+                    <Label text="Au" styleClass="muted" />
+                    <DatePicker fx:id="to" prefWidth="145" onAction="#changed" />
+                </VBox>
+                <VBox spacing="4">
+                    <Label fx:id="currencyCaption" text="Devise des ventes" styleClass="muted" />
+                    <ComboBox fx:id="currency" prefWidth="135" onAction="#changed" />
+                </VBox>
+            </FlowPane>
+            <Label fx:id="status" wrapText="true" styleClass="muted" />
+            <VBox fx:id="results" spacing="14" />
+        </VBox>
+    </content>
+</ScrollPane>
