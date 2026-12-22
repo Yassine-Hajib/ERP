@@ -1,33 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <?import javafx.geometry.Insets?>
-<?import javafx.scene.control.Button?>
-<?import javafx.scene.control.Pagination?>
-<?import javafx.scene.layout.BorderPane?>
-<?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
 
-<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="1200.0" style="-fx-background-color: grey;" xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.ListSalesReturnController">
-   <top>
-      <HBox alignment="CENTER_RIGHT" prefHeight="35.0" prefWidth="1200.0" BorderPane.alignment="CENTER">
-         <children>
-            <Button mnemonicParsing="false" onAction="#viewInvoice" text="View">
-               <HBox.margin>
-                  <Insets bottom="3.0" right="5.0" />
-               </HBox.margin>
-            </Button>
-            <Button fx:id="deleteButton" mnemonicParsing="false" onAction="#deleteInvoice" text="Delete">
-               <HBox.margin>
-                  <Insets bottom="3.0" right="5.0" />
-               </HBox.margin>
-            </Button>
-         </children></HBox>
-   </top>
-   <center>
-      <VBox prefHeight="200.0" prefWidth="100.0" BorderPane.alignment="CENTER">
-         <children>
-            <Pagination fx:id="pagination" prefHeight="572.0" prefWidth="1200.0" />
-         </children>
-      </VBox>
-   </center>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.ListSalesReturnController" styleClass="erp-list" stylesheets="@erp-theme.css" minWidth="0" minHeight="0" prefWidth="1140" prefHeight="760" xmlns="http://javafx.com/javafx/25.0.2">
+    <center>
+        <VBox spacing="14" styleClass="erp-content" minWidth="0">
+            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="erp-card">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Retours clients" styleClass="page-title" wrapText="true" />
+                    <Label text="Sélectionnez une ligne pour consulter le détail." styleClass="muted" wrapText="true" />
+                </VBox>
+                <Button fx:id="viewButton" mnemonicParsing="false" onAction="#viewInvoice" text="Consulter le détail" accessibleText="Consulter le détail" styleClass="primary" />
+                <Button fx:id="deleteButton" mnemonicParsing="false" onAction="#deleteInvoice" text="Supprimer" accessibleText="Supprimer" styleClass="danger-outline" />
+            </HBox>
+            <VBox spacing="12" styleClass="erp-card" minWidth="0" VBox.vgrow="ALWAYS">
+                <Pagination fx:id="pagination" accessibleText="Historique des transactions" VBox.vgrow="ALWAYS" minHeight="0" prefHeight="550" />
+            </VBox>
+        </VBox>
+    </center>
 </BorderPane>

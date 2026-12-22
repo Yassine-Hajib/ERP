@@ -1,0 +1,26 @@
+.analytics-scroll, .analytics-scroll > .viewport, .workspace { -fx-background-color: #f1f5f9; }
+.workspace { -fx-font-family: "Segoe UI"; -fx-font-size: 13px; }
+.workspace .page-title { -fx-font-size: 27px; -fx-font-weight: bold; -fx-text-fill: #11283f; }
+.workspace .muted { -fx-text-fill: #52667b; -fx-font-size: 12px; }
+.workspace .metric, .workspace .panel { -fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #dce5ef; -fx-border-radius: 10; -fx-padding: 15; }
+.workspace .metric { -fx-border-color: #148b83 #dce5ef #dce5ef #dce5ef; -fx-border-width: 3 1 1 1; }
+.workspace .kpi-title { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #334b60; }
+.workspace .kpi-value { -fx-font-size: 27px; -fx-font-weight: bold; -fx-text-fill: #11283f; }
+.workspace .section-title { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #11283f; }
+.workspace .button { -fx-background-color: white; -fx-border-color: #d5e0ea; -fx-background-radius: 7; -fx-border-radius: 7; -fx-padding: 8 12; -fx-text-fill: #18374c; -fx-cursor: hand; }
+.workspace .button:hover { -fx-background-color: #e7f2f4; }
+.workspace .button.primary { -fx-background-color: #087e79; -fx-border-color: #087e79; -fx-text-fill: white; -fx-font-weight: bold; }
+.workspace .button.primary:hover { -fx-background-color: #06655f; }
+.workspace .text-field, .workspace .combo-box, .workspace .date-picker { -fx-background-radius: 6; -fx-border-radius: 6; -fx-border-color: #dce5ef; }
+.workspace .chart-plot-background { -fx-background-color: white; }
+.workspace .chart-horizontal-grid-lines { -fx-stroke: #e6edf5; }
+.workspace .default-color0.chart-series-line { -fx-stroke: #087e79; -fx-stroke-width: 3; }
+.workspace .default-color0.chart-line-symbol { -fx-background-color: #087e79, white; }
+.workspace .default-color0.chart-bar { -fx-bar-fill: #2676b3; }
+.workspace .rank-value { -fx-font-weight: bold; -fx-text-fill: #18374c; }
+.workspace .progress-bar > .bar { -fx-background-color: #148b83; }
+.workspace .progress-bar.negative > .bar { -fx-background-color: #b45309; }
+.workspace .progress-bar > .track { -fx-background-color: #e8eff6; }
+.workspace .table-view { -fx-background-color: white; -fx-border-color: #dce5ef; -fx-border-radius: 8; }
+.workspace .table-view .column-header-background { -fx-background-color: #e7edf5; }
+.workspace .table-view .column-header { -fx-background-color: transparent; -fx-padding: 7 4; }

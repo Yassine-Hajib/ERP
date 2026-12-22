@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- NOUVEAU (Anouar) : écran Encaissements clients.
+     Même style que les autres écrans : erp-theme.css, cartes erp-card. -->
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.PaymentsController"
+            styleClass="erp-list" stylesheets="@erp-theme.css"
+            minWidth="0" minHeight="0" prefWidth="1140" prefHeight="760"
+            xmlns="http://javafx.com/javafx/25.0.2">
+    <center>
+        <VBox spacing="14" styleClass="erp-content" minWidth="0">
+
+            <!-- Titre + recherche -->
+            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="erp-card">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Encaissements clients" styleClass="page-title" wrapText="true" />
+                    <Label text="Paiements reçus des clients, rattachés aux factures de vente." styleClass="muted" wrapText="true" />
+                </VBox>
+                <TextField fx:id="txtRecherche" promptText="Client, n° facture ou référence"
+                           prefWidth="260" onAction="#rechercher" />
+                <Button mnemonicParsing="false" onAction="#rechercher" text="Rechercher" styleClass="primary" />
+                <Button mnemonicParsing="false" onAction="#actualiser" text="Actualiser" />
+            </HBox>
+
+            <!-- Formulaire d'ajout -->
+            <VBox spacing="10" styleClass="erp-card" minWidth="0">
+                <Label text="Nouvel encaissement" styleClass="section-title" />
+                <GridPane hgap="12" vgap="8">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="120" />
+                        <ColumnConstraints minWidth="160" />
+                        <ColumnConstraints minWidth="120" />
+                        <ColumnConstraints minWidth="160" />
+                        <ColumnConstraints minWidth="120" />
+                        <ColumnConstraints minWidth="180" />
+                    </columnConstraints>
+
+                    <Label text="N° facture de vente" styleClass="field-label" GridPane.rowIndex="0" GridPane.columnIndex="0" />
+                    <TextField fx:id="txtFacture" promptText="Ex. 161" GridPane.rowIndex="0" GridPane.columnIndex="1" />
+                    <Button mnemonicParsing="false" onAction="#verifierFacture" text="Vérifier la facture"
+                            GridPane.rowIndex="0" GridPane.columnIndex="2" />
+
+                    <Label text="Montant" styleClass="field-label" GridPane.rowIndex="1" GridPane.columnIndex="0" />
+                    <TextField fx:id="txtMontant" promptText="Ex. 150,50" GridPane.rowIndex="1" GridPane.columnIndex="1" />
+
+                    <Label text="Mode de paiement" styleClass="field-label" GridPane.rowIndex="1" GridPane.columnIndex="2" />
+                    <ComboBox fx:id="comboMode" maxWidth="Infinity" GridPane.rowIndex="1" GridPane.columnIndex="3" />
+
+                    <Label text="Date" styleClass="field-label" GridPane.rowIndex="1" GridPane.columnIndex="4" />
+                    <DatePicker fx:id="datePaiement" maxWidth="Infinity" GridPane.rowIndex="1" GridPane.columnIndex="5" />
+
+                    <Label text="Référence (optionnel)" styleClass="field-label" GridPane.rowIndex="2" GridPane.columnIndex="0" />
+                    <TextField fx:id="txtReference" promptText="N° chèque, virement..." GridPane.rowIndex="2" GridPane.columnIndex="1"
+                               GridPane.columnSpan="3" />
+                </GridPane>
+
+                <Label fx:id="labelInfosFacture" styleClass="muted" wrapText="true"
+                       text="Tapez un numéro de facture puis cliquez sur Vérifier." />
+
+                <HBox spacing="10">
+                    <Button mnemonicParsing="false" onAction="#enregistrer" text="Enregistrer l'encaissement" styleClass="primary" />
+                    <Button mnemonicParsing="false" onAction="#effacerFormulaire" text="Effacer" />
+                </HBox>
+            </VBox>
+
+            <!-- Liste des encaissements -->
+            <VBox spacing="12" styleClass="erp-card" minWidth="0" VBox.vgrow="ALWAYS">
+                <Label text="Historique des encaissements" styleClass="section-title" />
+                <TableView fx:id="tablePaiements" VBox.vgrow="ALWAYS" minHeight="0">
+                    <columns>
+                        <TableColumn fx:id="colId" text="N°" prefWidth="60" />
+                        <TableColumn fx:id="colFacture" text="Facture" prefWidth="90" />
+                        <TableColumn fx:id="colClient" text="Client" prefWidth="220" />
+                        <TableColumn fx:id="colMontant" text="Montant" prefWidth="120" />
+                        <TableColumn fx:id="colMode" text="Mode" prefWidth="120" />
+                        <TableColumn fx:id="colDate" text="Date" prefWidth="120" />
+                        <TableColumn fx:id="colReference" text="Référence" prefWidth="180" />
+                        <TableColumn fx:id="colPar" text="Enregistré par" prefWidth="140" />
+                    </columns>
+                    <placeholder>
+                        <Label text="Aucun encaissement pour le moment." styleClass="muted" />
+                    </placeholder>
+                </TableView>
+            </VBox>
+
+        </VBox>
+    </center>
+</BorderPane>

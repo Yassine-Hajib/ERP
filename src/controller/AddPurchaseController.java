@@ -80,6 +80,9 @@ public class AddPurchaseController implements Initializable {
 
         autoCompleteBinding = new AutoCompletionTextFieldBinding<>(textFieldItem, provider);
         autoCompleteBinding.setOnAutoCompleted(e -> setUomAndPrice());
+        // Si le nom est modifié à la main, l'article choisi avant n'est plus valide :
+        // on remet itemId à 0, il faudra re-choisir l'article dans la liste.
+        textFieldItem.textProperty().addListener((observable, oldText, newText) -> itemId = 0);
 
         autoCompleteBinding1 = new AutoCompletionTextFieldBinding<>(textFieldParty, provider1);
         autoCompleteBinding1.setOnAutoCompleted(e -> setCustomer());
@@ -228,9 +231,29 @@ public class AddPurchaseController implements Initializable {
     }
 
     public void addItemInTableView() {
-        float qty = parseFloatOrZero(textFieldQty.getText());
-        float price = parseFloatOrZero(textFieldPrice.getText());
-        if (textFieldItem.getText().trim().isEmpty() || qty <= 0) {
+        Window owner = buttonSave.getScene().getWindow();
+
+        // 1) L'article doit être choisi dans la liste (itemId > 0).
+        //    Un nom tapé à la main sans sélection donnait item_id = 0 en base.
+        if (textFieldItem.getText() == null || textFieldItem.getText().trim().isEmpty() || itemId <= 0) {
+            AlertHelper.showAlert(Alert.AlertType.WARNING, owner, "Validation",
+                    "Choisissez un article dans la liste de suggestions.");
+            return;
+        }
+
+        // 2) Quantité : nombre valide et strictement positif.
+        Float qty = lireNombre(textFieldQty.getText());
+        if (qty == null || qty <= 0) {
+            AlertHelper.showAlert(Alert.AlertType.WARNING, owner, "Validation",
+                    "La quantité doit être un nombre supérieur à 0.");
+            return;
+        }
+
+        // 3) Prix : nombre valide et positif ou nul (0 = article gratuit, accepté).
+        Float price = lireNombre(textFieldPrice.getText());
+        if (price == null || price < 0) {
+            AlertHelper.showAlert(Alert.AlertType.WARNING, owner, "Validation",
+                    "Le prix doit être un nombre positif ou nul.");
             return;
         }
         float amount = (float) (Math.round((qty * price) * 100) / 100.0);
@@ -294,8 +317,8 @@ public class AddPurchaseController implements Initializable {
         if (!collect.isEmpty()) {
             Item selected = collect.get(0);
             selectedTableViewRow = 1;
-            itemId = selected.getItemId();
             textFieldItem.setText(selected.getItem());
+            itemId = selected.getItemId(); // après setText, sinon le listener le remet à 0
             comboBoxUom.getItems().setAll(selected.getUom());
             comboBoxUom.getSelectionModel().select(selected.getUom());
             textFieldQty.setText(Float.toString(selected.getQuantity()));
@@ -325,7 +348,62 @@ public class AddPurchaseController implements Initializable {
             return;
         }
 
+        if (con == null) {
+            AlertHelper.showAlert(Alert.AlertType.ERROR, owner, "Erreur",
+                    "Connexion Oracle indisponible. Démarrez Oracle puis réessayez.");
+            return;
+        }
+
+        // Date : obligatoire et pas dans le futur.
         LocalDate invoiceDate = date.getValue() != null ? date.getValue() : LocalDate.now();
+        if (invoiceDate.isAfter(LocalDate.now())) {
+            AlertHelper.showAlert(Alert.AlertType.WARNING, owner, "Validation",
+                    "La date de la facture ne peut pas être dans le futur.");
+            return;
+        }
+
+        // Vérifier chaque ligne et RECALCULER les totaux depuis les lignes.
+        // (Avant, les totaux étaient relus depuis les champs texte, modifiables à la main.)
+        float totalQuantity = 0f;
+        float totalAmount = 0f;
+        for (Item item : tableViewItem.getItems()) {
+            if (item.getItemId() <= 0 || item.getQuantity() <= 0 || item.getPrice() < 0) {
+                AlertHelper.showAlert(Alert.AlertType.WARNING, owner, "Validation",
+                        "Une ligne est incorrecte (article, quantité ou prix). Corrigez-la avant d'enregistrer.");
+                return;
+            }
+            totalQuantity += item.getQuantity();
+            totalAmount += item.getAmount();
+        }
+        totalAmount = (float) (Math.round(totalAmount * 100) / 100.0);
+
+        // Autre montant et montant payé : nombres valides (vide = 0).
+        Float otherAmount = lireNombreOuZero(textFieldTotalOther.getText());
+        Float paidAmount = lireNombreOuZero(textFieldTotalPaidAmount.getText());
+        if (otherAmount == null || paidAmount == null) {
+            AlertHelper.showAlert(Alert.AlertType.WARNING, owner, "Validation",
+                    "Autre montant et montant payé doivent être des nombres.");
+            return;
+        }
+        float payableAmount = (float) (Math.round((totalAmount + otherAmount) * 100) / 100.0);
+        if (payableAmount < 0) {
+            AlertHelper.showAlert(Alert.AlertType.WARNING, owner, "Validation",
+                    "Le montant à payer ne peut pas être négatif.");
+            return;
+        }
+        // Le payé doit être entre 0 et le montant à payer.
+        if (paidAmount < 0 || paidAmount > payableAmount) {
+            AlertHelper.showAlert(Alert.AlertType.WARNING, owner, "Validation",
+                    "Le montant payé doit être entre 0 et le montant à payer (" + payableAmount + ").");
+            return;
+        }
+        float dueAmount = (float) (Math.round((payableAmount - paidAmount) * 100) / 100.0);
+
+        // Afficher les valeurs recalculées : l'écran montre ce qui sera enregistré.
+        textFieldTotalQuantity.setText(Float.toString(totalQuantity));
+        textFieldTotalAmount.setText(Float.toString(totalAmount));
+        textFieldTotalPaybleAmount.setText(Float.toString(payableAmount));
+        textFieldTotalDueAmount.setText(Float.toString(dueAmount));
         String insertPurchaseSql = "INSERT INTO purchases (order_id, invoice_date, total_quantity, total_amount, other_amount, "
                 + "total_payble_amount, total_paid_amount, total_due_amount, party_name, party_contact, remarks, created_on) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, SYSDATE)";
@@ -345,12 +423,12 @@ public class AddPurchaseController implements Initializable {
             try (PreparedStatement psHeader = con.prepareStatement(insertPurchaseSql)) {
                 psHeader.setLong(1, posSequence);
                 psHeader.setDate(2, Date.valueOf(invoiceDate));
-                psHeader.setFloat(3, parseFloatOrZero(textFieldTotalQuantity.getText()));
-                psHeader.setFloat(4, parseFloatOrZero(textFieldTotalAmount.getText()));
-                psHeader.setFloat(5, parseFloatOrZero(textFieldTotalOther.getText()));
-                psHeader.setFloat(6, parseFloatOrZero(textFieldTotalPaybleAmount.getText()));
-                psHeader.setFloat(7, parseFloatOrZero(textFieldTotalPaidAmount.getText()));
-                psHeader.setFloat(8, parseFloatOrZero(textFieldTotalDueAmount.getText()));
+                psHeader.setFloat(3, totalQuantity);
+                psHeader.setFloat(4, totalAmount);
+                psHeader.setFloat(5, otherAmount);
+                psHeader.setFloat(6, payableAmount);
+                psHeader.setFloat(7, paidAmount);
+                psHeader.setFloat(8, dueAmount);
                 psHeader.setString(9, textFieldParty.getText().trim());
                 psHeader.setString(10, textFieldContact.getText() != null ? textFieldContact.getText().trim() : "");
                 psHeader.setString(11, textFieldRemarks.getText() != null ? textFieldRemarks.getText().trim() : "");
@@ -386,7 +464,9 @@ public class AddPurchaseController implements Initializable {
                 Logger.getLogger(AddPurchaseController.class.getName()).log(Level.SEVERE, null, rbEx);
             }
             Logger.getLogger(AddPurchaseController.class.getName()).log(Level.SEVERE, null, ex);
-            AlertHelper.showAlert(Alert.AlertType.ERROR, owner, "Erreur Oracle", ex.getMessage());
+            AlertHelper.showAlert(Alert.AlertType.ERROR, owner, "Erreur",
+                    "Impossible d'enregistrer l'achat. Rien n'a été enregistré.\n"
+                            + "Vérifiez Oracle puis réessayez.");
         } finally {
             try {
                 con.setAutoCommit(true);
@@ -438,6 +518,30 @@ public class AddPurchaseController implements Initializable {
         }
     }
 
+    // Lit un nombre tapé par l'utilisateur.
+    // Retourne null si le texte est vide ou n'est pas un nombre :
+    // comme ça, une saisie fausse donne un message au lieu d'être transformée en 0 en silence.
+    private Float lireNombre(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            return Float.parseFloat(text.trim().replace(',', '.'));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    // Comme lireNombre, mais un champ vide vaut 0 (ex. autre montant, montant payé).
+    private Float lireNombreOuZero(String text) {
+        if (text == null || text.trim().isEmpty()) {
+            return 0f;
+        }
+        return lireNombre(text);
+    }
+
+    // Garde pour les calculs d'affichage en direct (montant de la ligne, totaux à l'écran).
+    // La validation avant enregistrement utilise lireNombre / lireNombreOuZero.
     private float parseFloatOrZero(String text) {
         if (text == null || text.trim().isEmpty()) {
             return 0f;

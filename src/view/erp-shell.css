@@ -1,0 +1,16 @@
+.erp-sidebar { -fx-background-color: #142b40; -fx-font-family: "Segoe UI"; }
+.erp-sidebar .brand { -fx-padding: 19 15 15 15; }
+.erp-sidebar .brand-name { -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: white; }
+.erp-sidebar .brand-desc { -fx-font-size: 11px; -fx-text-fill: #b6c8da; }
+.erp-sidebar .sidebar-scroll, .erp-sidebar .sidebar-scroll > .viewport { -fx-background-color: #142b40; -fx-border-width: 0; -fx-padding: 0; }
+.erp-sidebar .nav-list { -fx-padding: 2 8 15 8; }
+.erp-sidebar .nav-section { -fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #91aec6; -fx-padding: 12 8 3 8; }
+.erp-sidebar .nav-btn { -fx-alignment: CENTER_LEFT; -fx-text-fill: #e4edf7; -fx-background-color: transparent; -fx-background-radius: 7; -fx-padding: 8 9; -fx-font-size: 12px; -fx-cursor: hand; }
+.erp-sidebar .nav-btn:hover { -fx-background-color: #29475f; }
+.erp-sidebar .nav-btn:selected { -fx-background-color: #087e79; -fx-text-fill: white; -fx-font-weight: bold; }
+.erp-sidebar .nav-btn:disabled { -fx-opacity: .38; }
+.erp-top { -fx-background-color: white; -fx-border-color: #e0e8ef; -fx-border-width: 0 0 1 0; -fx-padding: 9 18; -fx-font-family: "Segoe UI"; }
+.erp-top .top-page { -fx-text-fill: #18374c; -fx-font-weight: bold; -fx-font-size: 15px; }
+.erp-top .session { -fx-text-fill: #36546b; -fx-font-weight: bold; }
+.erp-top .logout { -fx-background-color: #e8eff6; -fx-text-fill: #18374c; -fx-background-radius: 7; -fx-cursor: hand; -fx-padding: 7 13; }
+.erp-top .logout:hover { -fx-background-color: #dce5ef; }

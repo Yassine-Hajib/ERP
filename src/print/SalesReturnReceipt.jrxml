@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="SalesReturnReceipt" pageWidth="595" pageHeight="842" columnWidth="555"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+    <parameter name="RETURN_NO" class="java.lang.String"/>
+    <parameter name="RETURN_DATE" class="java.lang.String"/>
+    <parameter name="CUSTOMER" class="java.lang.String"/>
+    <parameter name="TOTAL" class="java.lang.String"/>
+    <parameter name="OTHER" class="java.lang.String"/>
+    <parameter name="PAYABLE" class="java.lang.String"/>
+    <parameter name="PAID" class="java.lang.String"/>
+    <parameter name="DUE" class="java.lang.String"/>
+    <field name="ITEM" class="java.lang.String"/>
+    <field name="UOM" class="java.lang.String"/>
+    <field name="LOCATION" class="java.lang.String"/>
+    <field name="QTY" class="java.lang.String"/>
+    <field name="PRICE" class="java.lang.String"/>
+    <field name="AMOUNT" class="java.lang.String"/>
+    <title>
+        <band height="87">
+            <staticText>
+                <reportElement x="0" y="0" width="555" height="24" forecolor="#1E293B"/>
+                <textElement><font size="18" isBold="true"/></textElement>
+                <text><![CDATA[ERP — BON DE RETOUR CLIENT]]></text>
+            </staticText>
+            <staticText>
+                <reportElement x="0" y="34" width="95" height="15"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Retour N°]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="97" y="34" width="225" height="15"/>
+                <textFieldExpression><![CDATA[$P{RETURN_NO}]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement x="330" y="34" width="65" height="15"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Date]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="398" y="34" width="157" height="15"/>
+                <textFieldExpression><![CDATA[$P{RETURN_DATE}]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement x="0" y="56" width="95" height="17"/>
+                <textElement><font isBold="true"/></textElement>
+                <text><![CDATA[Client]]></text>
+            </staticText>
+            <textField textAdjust="StretchHeight">
+                <reportElement x="97" y="56" width="458" height="17"/>
+                <textFieldExpression><![CDATA[$P{CUSTOMER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+    <columnHeader>
+        <band height="25">
+            <rectangle>
+                <reportElement x="0" y="0" width="555" height="25" mode="Opaque" backcolor="#E2E8F0"/>
+                <graphicElement><pen lineColor="#E2E8F0"/></graphicElement>
+            </rectangle>
+            <staticText><reportElement x="3" y="4" width="206" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Article]]></text></staticText>
+            <staticText><reportElement x="215" y="4" width="70" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Unité]]></text></staticText>
+            <staticText><reportElement x="289" y="4" width="62" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Dépôt]]></text></staticText>
+            <staticText><reportElement x="354" y="4" width="51" height="18"/><textElement textAlignment="Right"><font size="10" isBold="true"/></textElement><text><![CDATA[Qté]]></text></staticText>
+            <staticText><reportElement x="410" y="4" width="66" height="18"/><textElement textAlignment="Right"><font size="10" isBold="true"/></textElement><text><![CDATA[Prix]]></text></staticText>
+            <staticText><reportElement x="480" y="4" width="71" height="18"/><textElement textAlignment="Right"><font size="10" isBold="true"/></textElement><text><![CDATA[Montant]]></text></staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="24" splitType="Stretch">
+            <textField textAdjust="StretchHeight"><reportElement x="3" y="3" width="206" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{ITEM}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight"><reportElement x="215" y="3" width="70" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{UOM}]]></textFieldExpression></textField>
+            <textField textAdjust="StretchHeight"><reportElement x="289" y="3" width="62" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{LOCATION}]]></textFieldExpression></textField>
+            <textField><reportElement x="354" y="3" width="51" height="18"/><textElement textAlignment="Right"><font size="10"/></textElement><textFieldExpression><![CDATA[$F{QTY}]]></textFieldExpression></textField>
+            <textField><reportElement x="410" y="3" width="66" height="18"/><textElement textAlignment="Right"><font size="10"/></textElement><textFieldExpression><![CDATA[$F{PRICE}]]></textFieldExpression></textField>
+            <textField><reportElement x="480" y="3" width="71" height="18"/><textElement textAlignment="Right"><font size="10"/></textElement><textFieldExpression><![CDATA[$F{AMOUNT}]]></textFieldExpression></textField>
+        </band>
+    </detail>
+    <summary>
+        <band height="116">
+            <line><reportElement x="0" y="2" width="555" height="1" forecolor="#CBD5E1"/></line>
+            <staticText><reportElement x="310" y="10" width="140" height="16"/><text><![CDATA[Total articles]]></text></staticText>
+            <textField><reportElement x="450" y="10" width="101" height="16"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$P{TOTAL}]]></textFieldExpression></textField>
+            <staticText><reportElement x="310" y="29" width="140" height="16"/><text><![CDATA[Autre montant]]></text></staticText>
+            <textField><reportElement x="450" y="29" width="101" height="16"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$P{OTHER}]]></textFieldExpression></textField>
+            <staticText><reportElement x="310" y="48" width="140" height="16"/><textElement><font isBold="true"/></textElement><text><![CDATA[Total à rembourser]]></text></staticText>
+            <textField><reportElement x="450" y="48" width="101" height="16"/><textElement textAlignment="Right"><font isBold="true"/></textElement><textFieldExpression><![CDATA[$P{PAYABLE}]]></textFieldExpression></textField>
+            <staticText><reportElement x="310" y="67" width="140" height="16"/><text><![CDATA[Remboursé]]></text></staticText>
+            <textField><reportElement x="450" y="67" width="101" height="16"/><textElement textAlignment="Right"/><textFieldExpression><![CDATA[$P{PAID}]]></textFieldExpression></textField>
+            <staticText><reportElement x="310" y="86" width="140" height="18"/><textElement><font isBold="true"/></textElement><text><![CDATA[Reste à rembourser]]></text></staticText>
+            <textField><reportElement x="450" y="86" width="101" height="18"/><textElement textAlignment="Right"><font isBold="true"/></textElement><textFieldExpression><![CDATA[$P{DUE}]]></textFieldExpression></textField>
+        </band>
+    </summary>
+</jasperReport>

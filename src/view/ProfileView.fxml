@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<VBox xmlns:fx="http://javafx.com/fxml/1" styleClass="workspace" stylesheets="@erp-theme.css" fx:controller="controller.ProfileController" minWidth="0" minHeight="0" xmlns="http://javafx.com/javafx/25.0.2">
+    <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="AS_NEEDED" vbarPolicy="AS_NEEDED" styleClass="erp-scroll" minWidth="0" minHeight="0" VBox.vgrow="ALWAYS">
+        <content>
+            <VBox spacing="16" styleClass="erp-content" minWidth="0">
+                <Label text="Mon profil" styleClass="page-title" />
+                <VBox maxWidth="520" spacing="10" styleClass="panel">
+                    <Label text="Compte connecté" styleClass="section-title" />
+                    <Label text="Identifiant" styleClass="muted" />
+                    <Label fx:id="username" />
+                    <Label text="Rôle" styleClass="muted" />
+                    <Label fx:id="role" />
+                    <Separator />
+                    <Label text="Modifier mon mot de passe" styleClass="section-title" />
+                    <Label text="Mot de passe actuel" />
+                    <PasswordField fx:id="oldPassword" />
+                    <Label text="Nouveau mot de passe (15 à 128 caractères)" />
+                    <PasswordField fx:id="newPassword" />
+                    <Label text="Confirmer le nouveau mot de passe" />
+                    <PasswordField fx:id="confirmation" />
+                    <Button text="Enregistrer" styleClass="primary" onAction="#save" />
+                    <Label fx:id="status" wrapText="true" styleClass="muted" />
+                </VBox>
+            </VBox>
+        </content>
+    </ScrollPane>
+</VBox>

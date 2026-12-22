@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.ProductController" styleClass="erp-products" stylesheets="@erp-theme.css" minWidth="0" minHeight="0" prefWidth="1140" prefHeight="760" xmlns="http://javafx.com/javafx/25.0.2">
+    <center>
+        <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="AS_NEEDED" vbarPolicy="AS_NEEDED" styleClass="erp-scroll" minWidth="0" minHeight="0">
+            <content>
+                <VBox spacing="14" styleClass="erp-content" minWidth="0">
+                    <VBox spacing="12" styleClass="erp-card" minWidth="0">
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <Label text="Catalogue produits" styleClass="page-title" wrapText="true" />
+                            <Region HBox.hgrow="ALWAYS" />
+                            <Button text="+ Nouveau produit" onAction="#newProduct" accessibleText="+ Nouveau produit" styleClass="primary" />
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="10">
+                            <TextField fx:id="textFieldSearch" promptText="Code ou nom du produit" onAction="#search" accessibleText="Rechercher un produit" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" prefWidth="320" />
+                            <Button text="Rechercher" onAction="#search" defaultButton="false" accessibleText="Rechercher" />
+                            <CheckBox fx:id="checkBoxShowInactive" text="Afficher les produits inactifs" onAction="#search" />
+                        </HBox>
+                    </VBox>
+                    <VBox spacing="12" styleClass="erp-card" minWidth="0" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="tableViewProduct" VBox.vgrow="ALWAYS" minHeight="220" prefHeight="390">
+                            <placeholder>
+                                <Label text="Aucun produit trouvé." />
+                            </placeholder>
+                            <columns>
+                                <TableColumn fx:id="columnCode" text="Code" prefWidth="145.0" />
+                                <TableColumn fx:id="columnName" text="Produit" prefWidth="260.0" />
+                                <TableColumn fx:id="columnPackUnit" text="Unité colis" prefWidth="110.0" />
+                                <TableColumn fx:id="columnPackSize" text="Conditionnement" prefWidth="130.0" />
+                                <TableColumn fx:id="columnStdUnit" text="Unité de base" prefWidth="125.0" />
+                                <TableColumn fx:id="columnPurchasePrice" text="Prix d'achat" prefWidth="125.0" />
+                                <TableColumn fx:id="columnSalePrice" text="Prix de vente" prefWidth="110.0" />
+                                <TableColumn fx:id="columnStatus" text="État" prefWidth="90.0" />
+                            </columns>
+                        </TableView>
+                    </VBox>
+                    <VBox spacing="12" styleClass="erp-card" minWidth="0">
+                        <Label text="Fiche produit" styleClass="section-title" wrapText="true" />
+                        <FlowPane hgap="12" vgap="10" alignment="TOP_LEFT" minWidth="0">
+                            <VBox spacing="5" prefWidth="180" minWidth="0">
+                                <Label text="Code produit" styleClass="field-label" wrapText="true" />
+                                <TextField fx:id="textFieldCode" promptText="Code" accessibleText="Code produit" minWidth="0" maxWidth="Infinity" />
+                            </VBox>
+                            <VBox spacing="5" prefWidth="295" minWidth="0">
+                                <Label text="Nom du produit" styleClass="field-label" wrapText="true" />
+                                <TextField fx:id="textFieldName" promptText="Nom" accessibleText="Nom du produit" minWidth="0" maxWidth="Infinity" />
+                            </VBox>
+                            <VBox spacing="5" prefWidth="140" minWidth="0">
+                                <Label text="Unité colis" styleClass="field-label" wrapText="true" />
+                                <ComboBox fx:id="comboPackUnit" promptText="Unité colis" accessibleText="Unité colis" minWidth="0" maxWidth="Infinity" />
+                            </VBox>
+                            <VBox spacing="5" prefWidth="135" minWidth="0">
+                                <Label text="Conditionnement" styleClass="field-label" wrapText="true" />
+                                <TextField fx:id="textFieldPackSize" promptText="1" accessibleText="Conditionnement" minWidth="0" maxWidth="Infinity" />
+                            </VBox>
+                            <VBox spacing="5" prefWidth="140" minWidth="0">
+                                <Label text="Unité de base" styleClass="field-label" wrapText="true" />
+                                <ComboBox fx:id="comboStdUnit" promptText="Unité" accessibleText="Unité de base" minWidth="0" maxWidth="Infinity" />
+                            </VBox>
+                            <VBox spacing="5" prefWidth="150" minWidth="0">
+                                <Label text="Prix d'achat" styleClass="field-label" wrapText="true" />
+                                <TextField fx:id="textFieldPurchasePrice" promptText="Facultatif" accessibleText="Prix d'achat" minWidth="0" maxWidth="Infinity" />
+                            </VBox>
+                            <VBox spacing="5" prefWidth="150" minWidth="0">
+                                <Label text="Prix de vente" styleClass="field-label" wrapText="true" />
+                                <TextField fx:id="textFieldSalePrice" promptText="Facultatif" accessibleText="Prix de vente" minWidth="0" maxWidth="Infinity" />
+                            </VBox>
+                        </FlowPane>
+                        <FlowPane hgap="12" vgap="10" alignment="TOP_LEFT" minWidth="0">
+                            <Button text="Enregistrer" onAction="#save" accessibleText="Enregistrer" styleClass="primary" />
+                            <Button fx:id="buttonToggleActive" text="Désactiver" onAction="#toggleActive" disable="true" accessibleText="Désactiver" />
+                            <Button fx:id="buttonDelete" text="Supprimer" onAction="#delete" disable="true" accessibleText="Supprimer" styleClass="danger-outline" />
+                            <Button text="Effacer" onAction="#newProduct" accessibleText="Effacer" />
+                        </FlowPane>
+                    </VBox>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </center>
+</BorderPane>
