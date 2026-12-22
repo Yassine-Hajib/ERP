@@ -15,7 +15,9 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArraySet;
 import org.controlsfx.control.textfield.TextFields;
 import java.util.List;
@@ -433,6 +435,19 @@ public class EditSalesController implements Initializable {
         } catch (IllegalArgumentException ex) {
             new Alert(Alert.AlertType.WARNING, ex.getMessage()).showAndWait(); return;
         }
+        // NOUVEAU (Anouar) : on refuse la modification si le stock est insuffisant.
+        // Les anciennes quantités de cette facture sont rajoutées au stock disponible,
+        // car elles avaient déjà été déduites par la vente d'origine.
+        try {
+            String erreurStock = verifierStock();
+            if (erreurStock != null) {
+                new Alert(Alert.AlertType.WARNING, erreurStock).showAndWait();
+                return;
+            }
+        } catch (SQLException ex) {
+            reportError("Impossible de vérifier le stock", ex);
+            return;
+        }
         try {
             inTransaction(() -> {
                 String update = "UPDATE sales SET invoice_date=?, total_quantity=?, total_amount=?, "
@@ -462,7 +477,7 @@ public class EditSalesController implements Initializable {
                         if (ps.executeUpdate() != 1) throw new SQLException("Insertion détail incomplète.");
                     }
                 }
-                // Stock et lien avec les retours : règles métier à valider avant production.
+                // Le stock a déjà été vérifié avant la transaction (verifierStock).
             });
         } catch (SQLException | RuntimeException ex) {
             reportError("Modification non confirmée : vérifiez Oracle avant de réessayer", ex); return;
@@ -476,6 +491,70 @@ public class EditSalesController implements Initializable {
             Parent parent = FXMLLoader.load(getClass().getResource("/view/ListSalesView.fxml"));
             panel.setCenter(parent);
         } catch (IOException | RuntimeException ex) { reportError("Vente enregistrée, retour à la liste impossible", ex); }
+    }
+
+    /**
+     * NOUVEAU (Anouar) : contrôle de stock avant la modification de la vente.
+     *
+     * Attention : les anciennes lignes de cette facture sont déjà déduites
+     * dans V_STOCK. Donc, pour chaque produit :
+     *   stock réellement disponible = quantité V_STOCK + ancienne quantité de la facture
+     * On compare ensuite avec la nouvelle quantité demandée.
+     *
+     * Retourne null si tout va bien, ou un message d'erreur en français.
+     */
+    private String verifierStock() throws SQLException {
+        // Étape 1 : nouvelles quantités demandées, par produit
+        Map<Long, Float> demandeParProduit = new HashMap<>();
+        Map<Long, String> nomParProduit = new HashMap<>();
+        for (Item item : tableViewItem.getItems()) {
+            long id = item.getItemId();
+            float total = item.getQuantity();
+            if (demandeParProduit.containsKey(id)) {
+                total = total + demandeParProduit.get(id);
+            }
+            demandeParProduit.put(id, total);
+            nomParProduit.put(id, item.getItem());
+        }
+
+        // Étape 2 : anciennes quantités de cette facture, par produit
+        Map<Long, Float> ancienParProduit = new HashMap<>();
+        String sqlAncien = "SELECT item_id, SUM(quantity) AS qty FROM sale_details "
+                + "WHERE order_id = ? GROUP BY item_id";
+        try (PreparedStatement ps = con.prepareStatement(sqlAncien)) {
+            ps.setLong(1, loadedOrderId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ancienParProduit.put(rs.getLong("item_id"), rs.getFloat("qty"));
+                }
+            }
+        }
+
+        // Étape 3 : comparer demande et stock disponible (V_STOCK + anciennes quantités)
+        String sqlStock = "SELECT NVL(quantity, 0) AS qty FROM v_stock WHERE item_id = ?";
+        try (PreparedStatement ps = con.prepareStatement(sqlStock)) {
+            for (Map.Entry<Long, Float> ligne : demandeParProduit.entrySet()) {
+                long id = ligne.getKey();
+                ps.setLong(1, id);
+                float disponible = 0;
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        disponible = rs.getFloat("qty");
+                    }
+                }
+                if (ancienParProduit.containsKey(id)) {
+                    disponible = disponible + ancienParProduit.get(id);
+                }
+                float demande = ligne.getValue();
+                if (demande > disponible) {
+                    return "Stock insuffisant pour : " + nomParProduit.get(id)
+                            + "\nStock disponible : " + disponible
+                            + "\nQuantité demandée : " + demande
+                            + "\n\nLa modification n'a pas été enregistrée.";
+                }
+            }
+        }
+        return null; // aucun problème de stock
     }
 
     @FunctionalInterface

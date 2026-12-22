@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.Font?>
+
+<!-- Écran Stock. Le menu principal cherche ce fichier : /view/StockView.fxml.
+     Même style que ProductView.fxml (erp-theme.css, erp-card, page-title, primary). -->
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="controller.StockController" styleClass="erp-list" stylesheets="@erp-theme.css" minWidth="0" minHeight="0" prefWidth="1140" prefHeight="760" xmlns="http://javafx.com/javafx/25.0.2">
+    <center>
+        <VBox spacing="14" styleClass="erp-content" minWidth="0">
+            <VBox spacing="12" styleClass="erp-card" minWidth="0">
+                <HBox alignment="CENTER_LEFT" spacing="12">
+                    <VBox spacing="4" HBox.hgrow="ALWAYS">
+                        <Label text="Stock" styleClass="page-title" wrapText="true" />
+                        <Label text="Quantité disponible par produit (achats - ventes - retours fournisseurs + retours clients)." styleClass="muted" wrapText="true" />
+                    </VBox>
+                    <Button text="Actualiser" onAction="#actualiser" accessibleText="Actualiser le stock" styleClass="primary" />
+                </HBox>
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <TextField fx:id="textFieldSearch" promptText="Code ou nom du produit" onAction="#rechercher" accessibleText="Rechercher un produit" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" prefWidth="320" />
+                    <Button text="Rechercher" onAction="#rechercher" accessibleText="Rechercher" />
+                </HBox>
+            </VBox>
+            <VBox spacing="12" styleClass="erp-card" minWidth="0" VBox.vgrow="ALWAYS">
+                <TableView fx:id="tableViewStock" VBox.vgrow="ALWAYS" minHeight="220" prefHeight="440">
+                    <placeholder>
+                        <Label text="Aucun produit trouvé." />
+                    </placeholder>
+                    <columns>
+                        <TableColumn fx:id="columnCode" text="Code" prefWidth="160.0" />
+                        <TableColumn fx:id="columnName" text="Produit" prefWidth="320.0" />
+                        <TableColumn fx:id="columnQuantity" text="Quantité en stock" prefWidth="150.0" />
+                        <TableColumn fx:id="columnPurchasePrice" text="Prix d'achat" prefWidth="130.0" />
+                        <TableColumn fx:id="columnStockValue" text="Valeur du stock" prefWidth="150.0" />
+                        <TableColumn fx:id="columnStatus" text="État" prefWidth="120.0" />
+                    </columns>
+                </TableView>
+            </VBox>
+            <HBox alignment="CENTER_LEFT" spacing="12" styleClass="erp-card">
+                <Label fx:id="labelNombreProduits" styleClass="muted" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="labelTotalValeur" styleClass="section-title" wrapText="true" />
+            </HBox>
+            <Label text="État : OK = stock suffisant, Stock bas = 5 ou moins (à recommander), Négatif = vendu plus que le stock disponible." styleClass="muted" wrapText="true" />
+        </VBox>
+    </center>
+</BorderPane>

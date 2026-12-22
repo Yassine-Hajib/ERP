@@ -29,13 +29,14 @@
                         <Label text="CATALOGUE &amp; STOCK" styleClass="nav-section" />
                         <Button fx:id="products" text="Produits" onAction="#loadProductView" styleClass="nav-btn" maxWidth="Infinity" accessibleText="Produits" />
                         <Button fx:id="stock" text="Stock" onAction="#loadStockView" styleClass="nav-btn" maxWidth="Infinity" accessibleText="Stock" />
+                        <Label text="FINANCE" styleClass="nav-section" />
+                        <Button fx:id="payments" text="Encaissements" onAction="#loadPaymentsView" styleClass="nav-btn" maxWidth="Infinity" accessibleText="Encaissements" />
                         <Label text="PARAMÈTRES" styleClass="nav-section" />
                         <Button fx:id="users" text="Utilisateurs" onAction="#loadUsersView" styleClass="nav-btn" maxWidth="Infinity" accessibleText="Utilisateurs" />
                         <Button fx:id="profile" text="Mon profil" onAction="#loadProfileView" styleClass="nav-btn" maxWidth="Infinity" accessibleText="Mon profil" />
                         <Label text="À INTÉGRER" styleClass="nav-section" />
                         <Button text="Transferts de stock" disable="true" styleClass="nav-btn" maxWidth="Infinity" accessibleText="Transferts de stock" />
                         <Button text="Inventaire / écarts" disable="true" styleClass="nav-btn" maxWidth="Infinity" accessibleText="Inventaire / écarts" />
-                        <Button text="Encaissements" disable="true" styleClass="nav-btn" maxWidth="Infinity" accessibleText="Encaissements" />
                         <Button text="Décaissements" disable="true" styleClass="nav-btn" maxWidth="Infinity" accessibleText="Décaissements" />
                         <Button text="Journal comptable" disable="true" styleClass="nav-btn" maxWidth="Infinity" accessibleText="Journal comptable" />
                     </VBox>

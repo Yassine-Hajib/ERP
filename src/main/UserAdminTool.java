@@ -1,24 +1,29 @@
 package main;
 
+import database.DbConnection;
 import java.io.Console;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Locale;
 import model.Role;
+import security.PasswordHasher;
 import model.User;
 import security.SessionManager;
 import service.AuthService;
 
 /**
  * Local maintenance tool. Run from a real terminal, never pass a password as an argument.
- * Modes: bootstrap (first ADMIN), create-user (requires ADMIN credentials).
+ * Modes: bootstrap (first ADMIN), create-user (requires ADMIN credentials),
+ * reset-password (local recovery: resets an existing ADMIN password and unlocks it).
  */
 public final class UserAdminTool {
     private UserAdminTool() {}
 
     public static void main(String[] args) {
-        if (args.length != 1 || !("bootstrap".equals(args[0]) || "create-user".equals(args[0]))) {
-            System.err.println("Usage: main.UserAdminTool bootstrap | create-user");
+        if (args.length != 1 || !("bootstrap".equals(args[0]) || "create-user".equals(args[0]) || "reset-password".equals(args[0]))) {
+            System.err.println("Usage: main.UserAdminTool bootstrap | create-user | reset-password");
             System.exit(2);
         }
         Console console = System.console();
@@ -28,7 +33,17 @@ public final class UserAdminTool {
         }
         try {
             AuthService service = new AuthService();
-            if ("bootstrap".equals(args[0])) {
+            if ("reset-password".equals(args[0])) {
+                String username = requiredLine(console, "Identifiant administrateur à réinitialiser : ")
+                        .trim().toLowerCase(Locale.ROOT);
+                char[] password = newPassword(console);
+                try {
+                    resetAdminPassword(username, password);
+                    console.printf("Mot de passe réinitialisé et compte déverrouillé pour %s.%n", username);
+                } finally {
+                    Arrays.fill(password, '\0');
+                }
+            } else if ("bootstrap".equals(args[0])) {
                 String username = requiredLine(console, "Identifiant du premier administrateur : ");
                 char[] password = newPassword(console);
                 try {
@@ -70,6 +85,34 @@ public final class UserAdminTool {
         }
         // The CLI runs in its own process; the legacy DB singleton is not reused afterwards.
         System.exit(0);
+    }
+
+    /** Local recovery only: whoever can run this already holds the DB credentials in db.properties. */
+    private static void resetAdminPassword(String username, char[] password) throws SQLException {
+        String hash = PasswordHasher.hash(password);
+        Connection con = DbConnection.getDatabaseConnection().getConnection();
+        if (con == null || con.isClosed()) {
+            throw new IllegalStateException("Oracle indisponible : vérifiez le listener (port 1522) et db.properties.");
+        }
+        boolean previousAutoCommit = con.getAutoCommit();
+        con.setAutoCommit(false);
+        try (PreparedStatement ps = con.prepareStatement(
+                "UPDATE app_users SET password_hash = ?, failed_attempts = 0, "
+                        + "locked_until = NULL, active = 1 WHERE username = ? AND role = 'ADMIN'")) {
+            ps.setString(1, hash);
+            ps.setString(2, username);
+            if (ps.executeUpdate() != 1) {
+                con.rollback();
+                throw new IllegalStateException(
+                        "Aucun compte ADMIN trouvé avec cet identifiant, rien n'a été modifié.");
+            }
+            con.commit();
+        } catch (SQLException | RuntimeException ex) {
+            try { con.rollback(); } catch (SQLException ignored) { }
+            throw ex;
+        } finally {
+            con.setAutoCommit(previousAutoCommit);
+        }
     }
 
     private static String requiredLine(Console console, String prompt) {

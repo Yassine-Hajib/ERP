@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -184,7 +185,7 @@ public class AddSalesController implements Initializable {
         comboBoxCurrency.getSelectionModel().select("USD");
 
         date.setValue(LocalDate.now());
-        // Preview only until the shared inventory rules are implemented.
+        // Le contrôle de stock est fait dans save(), avant l'enregistrement.
         if (buttonSave != null) buttonSave.setDisable(PREVIEW_ONLY);
     }
 
@@ -518,6 +519,21 @@ public class AddSalesController implements Initializable {
             return;
         }
 
+        // NOUVEAU (Anouar) : on refuse la vente si le stock est insuffisant.
+        // Le contrôle se fait avant l'enregistrement, donc rien n'est écrit en base.
+        try {
+            String erreurStock = verifierStock();
+            if (erreurStock != null) {
+                new Alert(Alert.AlertType.WARNING, erreurStock).showAndWait();
+                return;
+            }
+        } catch (SQLException ex) {
+            new Alert(Alert.AlertType.ERROR,
+                    "Impossible de vérifier le stock : " + ex.getMessage())
+                    .showAndWait();
+            return;
+        }
+
         try {
             if (!con.getAutoCommit()) {
                 throw new SQLException(
@@ -603,8 +619,8 @@ public class AddSalesController implements Initializable {
                     ps.executeBatch();
                 }
 
-                // La validation et la mise à jour du stock
-                // seront intégrées avec Yassine avant utilisation réelle.
+                // Le stock a déjà été vérifié avant la transaction (verifierStock).
+                // La vue V_STOCK se met à jour toute seule après l'insertion des lignes.
 
                 // 4. Valider la transaction
                 con.commit();
@@ -650,6 +666,55 @@ public class AddSalesController implements Initializable {
         clearFooterForm();
         textFieldItem.requestFocus();
     }
+    /**
+     * NOUVEAU (Anouar) : contrôle de stock avant la vente.
+     *
+     * Pour chaque produit de la facture, on additionne les quantités demandées
+     * (le même produit peut être sur plusieurs lignes), puis on compare avec
+     * la quantité disponible dans la vue V_STOCK.
+     *
+     * Retourne null si tout va bien, ou un message d'erreur en français
+     * si un produit n'a pas assez de stock.
+     *
+     * Même principe que le contrôle déjà fait dans AddPurchaseReturnController.
+     */
+    private String verifierStock() throws SQLException {
+        // Étape 1 : total demandé par produit (clé = item_id)
+        Map<Long, Float> demandeParProduit = new HashMap<>();
+        Map<Long, String> nomParProduit = new HashMap<>();
+        for (Item item : tableViewItem.getItems()) {
+            long id = item.getItemId();
+            float total = item.getQuantity();
+            if (demandeParProduit.containsKey(id)) {
+                total = total + demandeParProduit.get(id);
+            }
+            demandeParProduit.put(id, total);
+            nomParProduit.put(id, item.getItem());
+        }
+
+        // Étape 2 : comparer avec le stock disponible dans V_STOCK
+        String sql = "SELECT NVL(quantity, 0) AS qty FROM v_stock WHERE item_id = ?";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            for (Map.Entry<Long, Float> ligne : demandeParProduit.entrySet()) {
+                ps.setLong(1, ligne.getKey());
+                float disponible = 0;
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        disponible = rs.getFloat("qty");
+                    }
+                }
+                float demande = ligne.getValue();
+                if (demande > disponible) {
+                    return "Stock insuffisant pour : " + nomParProduit.get(ligne.getKey())
+                            + "\nStock disponible : " + disponible
+                            + "\nQuantité demandée : " + demande
+                            + "\n\nLa vente n'a pas été enregistrée.";
+                }
+            }
+        }
+        return null; // aucun problème de stock
+    }
+
     // added by ali ( méthode utilitaire )
     private BigDecimal readAmount(TextField field) {
 

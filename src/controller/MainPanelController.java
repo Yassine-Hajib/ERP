@@ -22,14 +22,14 @@ public class MainPanelController implements Initializable {
     @FXML private BorderPane borderPane;
     @FXML private Label sessionLabel, pageLabel;
     @FXML private Button dashboard, addPurchase, purchaseDetail, addPurchaseReturn, purchaseReturnDetail,
-            addSales, salesDetail, addSalesReturn, salesReturnDetail, products, stock, users, profile, logoutButton;
+            addSales, salesDetail, addSalesReturn, salesReturnDetail, products, stock, payments, users, profile, logoutButton;
     private List<Button> menus;
     private static final Logger LOG=Logger.getLogger(MainPanelController.class.getName());
     private static final PseudoClass SELECTED=PseudoClass.getPseudoClass("selected");
 
     @Override public void initialize(URL url, ResourceBundle rb) {
         menus=List.of(dashboard,addPurchase,purchaseDetail,addPurchaseReturn,purchaseReturnDetail,addSales,
-                salesDetail,addSalesReturn,salesReturnDetail,products,stock,users,profile);
+                salesDetail,addSalesReturn,salesReturnDetail,products,stock,payments,users,profile);
         User user=SessionManager.requireAuthenticated();
         sessionLabel.setText(user.username()+"  ·  "+user.role().name());
         for(Button b:List.of(addPurchase,purchaseDetail,addPurchaseReturn,purchaseReturnDetail))
@@ -38,6 +38,8 @@ public class MainPanelController implements Initializable {
             b.setDisable(!SessionManager.hasPermission(Permission.SALES));
         products.setDisable(!SessionManager.hasPermission(Permission.PRODUCTS));
         stock.setDisable(!SessionManager.hasPermission(Permission.STOCK)||getClass().getResource("/view/StockView.fxml")==null);
+        // NOUVEAU : Encaissements actif si le role a FINANCE et si la vue existe.
+        payments.setDisable(!SessionManager.hasPermission(Permission.FINANCE)||getClass().getResource("/view/PaymentsView.fxml")==null);
         users.setVisible(SessionManager.hasPermission(Permission.MANAGE_USERS));users.setManaged(users.isVisible());
         open("DashboardView",dashboard);
     }
@@ -52,6 +54,7 @@ public class MainPanelController implements Initializable {
                  "ListSalesReturnView","EditSalesReturnView" -> SessionManager.hasPermission(Permission.SALES);
             case "ProductView" -> SessionManager.hasPermission(Permission.PRODUCTS);
             case "StockView" -> SessionManager.hasPermission(Permission.STOCK);
+            case "PaymentsView" -> SessionManager.hasPermission(Permission.FINANCE);
             case "UsersView" -> SessionManager.hasPermission(Permission.MANAGE_USERS);
             default -> false;
         };
@@ -99,6 +102,7 @@ public class MainPanelController implements Initializable {
     @FXML private void loadProfileView(ActionEvent e){open("ProfileView",profile);}
     @FXML private void loadProductView(ActionEvent e){open("ProductView",products);}
     @FXML private void loadStockView(ActionEvent e){open("StockView",stock);}
+    @FXML private void loadPaymentsView(ActionEvent e){open("PaymentsView",payments);}
     @FXML private void loadAddSalesView(ActionEvent e){open("AddSalesView",addSales);}
     @FXML private void loadListSalesView(ActionEvent e){open("ListSalesView",salesDetail);}
     @FXML private void loadAddSalesReturnView(ActionEvent e){open("AddSalesReturnView",addSalesReturn);}
